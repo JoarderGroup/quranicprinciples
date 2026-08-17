@@ -24,7 +24,8 @@ Dark mode inverts paper/ink; `--signal` brightens to `#FF5233`, `--deep` to `#3F
 
 | Role | Family | Licence |
 |---|---|---|
-| Display | Archivo 800–900, tracking −0.035em | OFL |
+| Display | Cinzel 400–900, tracking −0.01em | OFL |
+| Journal body | EB Garamond 400–500, 18–19px / 1.75–1.8 | OFL |
 | Editorial / pull-quote | Instrument Serif, italic | OFL |
 | Quranic text | **Amiri Quran** | OFL |
 | Arabic UI | Noto Kufi Arabic 700–800 | OFL |
