@@ -17,6 +17,10 @@ Write three or four strong lines here. This becomes readable Journal prose.
 
 Add `<!-- highlight -->` to two or three `##` subtitles that should appear on the homepage. The homepage shows the subtitle and the opening paragraph from each tagged section.
 
+Do not repeat the `deck` as an opening italic line. If a copied draft includes an
+italic opening line that exactly repeats the `deck`, the site automatically omits
+it so readers see the description once.
+
 ## The next movement
 
 Continue the Journal in normal Markdown paragraphs. Use `##` for internal subtitles and `###` for a smaller heading.

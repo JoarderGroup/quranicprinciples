@@ -22,7 +22,7 @@ export default function Footer() {
           <div>
             <MonoLabel as="h2" className="text-signal">Reading standard</MonoLabel>
             <p className="mt-4 text-[13px] leading-[1.7] text-muted">
-              Every published Journal entry keeps its references beside the text. Arabic Qur’anic text is retrieved by reference; owner-reviewed English translations are cited in the Journal itself.
+              An independent journal exploring Islamic texts through rigorous research and primary sources. We publish thoughtful analysis, not religious rulings—read critically, check our sources, and engage the tradition.
             </p>
             <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
               © {new Date().getFullYear()} Quranic Principles

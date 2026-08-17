@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 
 function inline(text: string): ReactNode[] {
   const result: ReactNode[] = [];
-  const token = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const token = /(\*\*.+?\*\*|\*[^*\n]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   let cursor = 0;
 
   for (const match of text.matchAll(token)) {
     const index = match.index ?? 0;
     if (index > cursor) result.push(text.slice(cursor, index));
     const value = match[0];
-    if (value.startsWith("**")) result.push(<strong key={index}>{value.slice(2, -2)}</strong>);
+    if (value.startsWith("**")) result.push(<strong key={index}>{inline(value.slice(2, -2))}</strong>);
     else if (value.startsWith("*")) result.push(<em key={index}>{value.slice(1, -1)}</em>);
     else {
       const link = value.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);

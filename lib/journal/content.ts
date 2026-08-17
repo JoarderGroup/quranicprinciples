@@ -80,6 +80,27 @@ function parseReferences(body: string, fileName: string) {
   return { body: body.slice(0, referenceMatch.index).trim(), references };
 }
 
+function comparableText(value: string) {
+  return value
+    .normalize("NFKC")
+    .replace(/^[—–-]\s*/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .toLocaleLowerCase();
+}
+
+function removeDuplicateOpeningDeck(body: string, deck: string) {
+  const blocks = body.split(/\r?\n\s*\r?\n/);
+  const opening = blocks[0]?.trim();
+  const italicOpening = opening?.match(/^\*([\s\S]+)\*$/)?.[1];
+
+  if (italicOpening && comparableText(italicOpening) === comparableText(deck)) {
+    return blocks.slice(1).join("\n\n").trim();
+  }
+
+  return body;
+}
+
 function parseSections(body: string): JournalSection[] {
   const fragments = body.split(/^##\s+(.+)\s*$/m);
   const sections: JournalSection[] = [];
@@ -146,7 +167,9 @@ function parseEntry(fileName: string, source: string): JournalEntry | null {
     throw new Error(`Journal ${fileName} needs a positive integer episode number.`);
   }
 
-  const { body, references } = parseReferences(unparsedBody, fileName);
+  const deck = required(metadata, "deck", fileName);
+  const { body: sourceBody, references } = parseReferences(unparsedBody, fileName);
+  const body = removeDuplicateOpeningDeck(sourceBody, deck);
   const sections = parseSections(body);
   if (sections.length === 0) throw new Error(`Published journal ${fileName} has no readable content.`);
 
@@ -159,7 +182,7 @@ function parseEntry(fileName: string, source: string): JournalEntry | null {
     locale: metadata.locale || "en",
     author: metadata.author || "Quranic Principles",
     date: metadata.date || "",
-    deck: required(metadata, "deck", fileName),
+    deck,
     highlights: findHighlights(body, sections),
     sections,
     references,
