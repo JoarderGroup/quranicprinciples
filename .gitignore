@@ -21,3 +21,7 @@ npm-debug.log*
 
 # typescript
 *.tsbuildinfo
+
+# playwright output
+/test-results/
+/playwright-report/
