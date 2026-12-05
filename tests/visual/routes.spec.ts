@@ -18,11 +18,16 @@ const test = process.env.QP_VISUAL_SINGLE_PROCESS === "1"
   : base;
 
 const locales = ["en", "ar"] as const;
-const routes = ["", "/journal", "/lab/foundation", "/lab/directions"] as const;
+// The journal is English-only. Once PR #8 lands, /ar/journal is a deliberate 404
+// (no Arabic entries, not linked from the Arabic site), so it is not a route to audit here.
+const routesFor = (locale: (typeof locales)[number]) =>
+  locale === "en"
+    ? (["", "/journal", "/lab/foundation", "/lab/directions"] as const)
+    : (["", "/lab/foundation", "/lab/directions"] as const);
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 for (const locale of locales) {
-  for (const route of routes) {
+  for (const route of routesFor(locale)) {
     const path = `/${locale}${route}`;
 
     test(`${path} fits the viewport and meets automated WCAG A/AA checks`, async ({ page, colorScheme, isMobile }, testInfo) => {
