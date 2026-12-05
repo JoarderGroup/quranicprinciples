@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
+import { assertAyahRange, MAX_AYAH_RANGE } from "@/lib/quran";
 
 /**
  * Read-only card *content* endpoint — not part of the export/capture path
@@ -22,18 +23,18 @@ export async function GET(request: Request) {
     ? Number(params.get("occurrences"))
     : undefined;
 
-  if (
-    !surahName ||
-    !Number.isInteger(surah) ||
-    surah < 1 ||
-    surah > 114 ||
-    !Number.isInteger(from) ||
-    from < 1 ||
-    !Number.isInteger(to) ||
-    to < from
-  ) {
+  if (!surahName) {
+    return NextResponse.json({ error: "surahName is required" }, { status: 400 });
+  }
+  // Reject anything outside the sūrah or longer than MAX_AYAH_RANGE before
+  // a single upstream request is made (S-09: unbounded fan-out).
+  try {
+    assertAyahRange(surah, from, to);
+  } catch (error) {
     return NextResponse.json(
-      { error: "surah (1–114), from, to, and surahName are required" },
+      {
+        error: `${error instanceof RangeError ? error.message : "invalid reference"}. Use surah 1–114, with from and to inside that sūrah and no more than ${MAX_AYAH_RANGE} āyāt apart.`,
+      },
       { status: 400 },
     );
   }

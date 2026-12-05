@@ -28,6 +28,9 @@ function tryResolve(base) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
+  // Next ships `next/server` as a CommonJS file without an exports map, so
+  // Node's ESM resolver needs the explicit extension (route handler tests).
+  if (specifier === "next/server") return nextResolve("next/server.js", context);
   if (specifier.startsWith("@/")) {
     const found = tryResolve(new URL(specifier.slice(2), ROOT));
     if (found) return nextResolve(found, context);
