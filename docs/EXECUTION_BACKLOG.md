@@ -15,9 +15,9 @@ Hermes · **F** founder · **RV** qualified religious reviewer.
 | QP-0201A | CC | — | repo, Vercel, Supabase, sheet | Baseline, docs, visual prototype | This PR; docs/HANDOFF.md | done | review PR |
 | QP-0201B | CX | 0201A | OPS-18, OPS-05 | Independent audit of 0201A + repo security pass | Written review; findings filed; no code changes except tests | 3–4 h | — |
 | QP-0201C | F | — | Vercel, git | Resolve production provenance: push or retire `agent/journal-launch`; decide what prod should serve | Prod deployment traceable to a `main` commit | 0.5 h | **yes** |
-| QP-0201D | CX | 0201B | npm | Upgrade Next.js and vulnerable deps (S-01) | `npm audit --omit=dev` clean of high/critical; all suites + screenshots unchanged | 2–3 h | merge |
-| QP-0201E | CX | — | quran-api | Fix English edition id (`eng-saheeh` → a valid id chosen by F) + test that every configured edition returns 200 | Translation renders; contract test | 1 h | **yes — choose translation and confirm rights** |
-| QP-0201F | CC | — | Header.tsx | Fix 482 px mobile overflow from Subscribe chip | `scrollWidth == clientWidth` at 390 px on all routes (CDP check) | 1 h | — |
+| QP-0201D | CX | 0201B | npm | Upgrade Next.js and vulnerable deps (S-01) — **draft PR #12, 5 Dec** | `npm audit --omit=dev` clean of high/critical; all suites + screenshots unchanged | 2–3 h | merge |
+| QP-0201E | CX | — | quran-api | Fix English edition id: **draft PR #11, 5 Dec** (AlQuran Cloud `en.sahih`, source hardening). Licence evidence in `docs/quran/TRANSLATION_SOURCE.md` | Translation renders; contract test | 1 h | **yes — choose translation and confirm rights (F-03)** |
+| QP-0201F | CC | — | Header.tsx | Fix 482 px mobile overflow from Subscribe chip: **fixed by PR #8** (Header rewrite); visual suite 28/28 on `integration/qp-0201e` | `scrollWidth == clientWidth` at 390 px on all routes (CDP check) | 1 h | — |
 | QP-0201G | CW | — | Drive, sheet | Fill Resource Playbook evidence columns from `RESOURCE_MAP.md`; mark ART-05 = ART-12 duplicate | Sheet rows updated with evidence links | 2 h | — |
 | QP-0201H | F/CC | — | git | Repair worktree paths; commit or archive the three dirty checkouts; move repos out of Drive-synced folders | `git worktree list` paths exist; no uncommitted work in synced folders | 1 h | **yes** |
 
