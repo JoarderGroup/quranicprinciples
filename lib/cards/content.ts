@@ -1,4 +1,4 @@
-import { getAyahRange, TRANSLATION_EDITION } from "@/lib/quran";
+import { editionLabel, EDITIONS, getAyahRangeStrict, QuranSourceError, TRANSLATION_EDITION } from "@/lib/quran";
 import type { AyahContent } from "./types";
 
 /**
@@ -20,12 +20,19 @@ export async function fetchAyahContent(params: {
   rootOccurrences?: number;
 }): Promise<AyahContent> {
   const to = params.to ?? params.from;
-  const { arabic, translation } = await getAyahRange(params.surah, params.from, to, true);
-
-  if (!arabic || !translation) {
-    throw new Error(
-      `fetchAyahContent: could not resolve ${params.surah}:${params.from}-${to} — refusing to build a card with unverifiable verse text`,
-    );
+  let arabic: string;
+  let translation: string;
+  try {
+    ({ arabic, translation } = await getAyahRangeStrict(params.surah, params.from, to));
+  } catch (err) {
+    if (err instanceof QuranSourceError) {
+      throw new QuranSourceError(
+        err.kind,
+        err.edition,
+        `fetchAyahContent: could not resolve ${params.surah}:${params.from}-${to} (${err.message}) — refusing to build a card with unverifiable verse text`,
+      );
+    }
+    throw err;
   }
 
   return {
@@ -41,25 +48,26 @@ export async function fetchAyahContent(params: {
   };
 }
 
-/** Display names for known translation editions. Not sacred text — an
- * edition label, same category as "Sūrah ar-Raḥmān" (a chapter name).
- * Both Saheeh International slugs are mapped deliberately: `eng-ummmuhammad`
- * is what's on `main` today, `eng-saheeh` is what `feat/data-layer`'s
- * lib/quran.ts renames `TRANSLATION_EDITION` to. Keeping both means this
- * file doesn't care which one lands first (Prompt H integration pass). */
-const EDITION_LABELS: Record<string, string> = {
+/** Labels come from the edition registry in lib/quran.ts. `eng-ummmuhammad`
+ * is the older key for the same Saheeh International text (quran-api's name
+ * for it); kept so packets written against it still label correctly. */
+const LEGACY_LABELS: Record<string, string> = {
   "eng-ummmuhammad": "Saheeh International",
-  "eng-saheeh": "Saheeh International",
 };
 
-function editionLabel(edition: string): string {
-  return EDITION_LABELS[edition] ?? edition;
+function labelFor(edition: string): string {
+  return EDITIONS[edition] ? editionLabel(edition) : (LEGACY_LABELS[edition] ?? edition);
+}
+
+/** Full credit for an edition (credits page, share-sheet text). */
+export function attributionFor(edition: string): string {
+  return EDITIONS[edition]?.attribution ?? labelFor(edition);
 }
 
 /** `Sūrah ar-Raḥmān 55:7–9 · Saheeh International` — the line SourceLine renders. */
 export function sourceLineFor(ayah: AyahContent): string {
   const range = ayah.from === ayah.to ? `${ayah.from}` : `${ayah.from}–${ayah.to}`;
-  return `Sūrah ${ayah.surahName} ${ayah.surah}:${range} · ${editionLabel(ayah.translationEdition)}`;
+  return `Sūrah ${ayah.surahName} ${ayah.surah}:${range} · ${labelFor(ayah.translationEdition)}`;
 }
 
 /**

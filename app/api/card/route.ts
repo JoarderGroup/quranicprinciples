@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
+import { attributionFor, fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
+import { assertAyahRange, MAX_AYAH_RANGE, QuranSourceError } from "@/lib/quran";
+
+const MAX_NAME_LENGTH = 80;
 
 /**
  * Read-only card *content* endpoint — not part of the export/capture path
@@ -22,18 +25,21 @@ export async function GET(request: Request) {
     ? Number(params.get("occurrences"))
     : undefined;
 
-  if (
-    !surahName ||
-    !Number.isInteger(surah) ||
-    surah < 1 ||
-    surah > 114 ||
-    !Number.isInteger(from) ||
-    from < 1 ||
-    !Number.isInteger(to) ||
-    to < from
-  ) {
+  if (!surahName || surahName.length > MAX_NAME_LENGTH) {
     return NextResponse.json(
-      { error: "surah (1–114), from, to, and surahName are required" },
+      { error: `surahName is required, at most ${MAX_NAME_LENGTH} characters` },
+      { status: 400 },
+    );
+  }
+  // Reject anything outside the sūrah or longer than MAX_AYAH_RANGE before
+  // a single upstream request is made (S-09: unbounded fan-out).
+  try {
+    assertAyahRange(surah, from, to);
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: `${error instanceof RangeError ? error.message : "invalid reference"}. Use surah 1–114, with from and to inside that sūrah and no more than ${MAX_AYAH_RANGE} āyāt apart.`,
+      },
       { status: 400 },
     );
   }
@@ -48,11 +54,20 @@ export async function GET(request: Request) {
       translation: ayah.translation,
       translationEdition: ayah.translationEdition,
       sourceLine: sourceLineFor(ayah),
+      attribution: attributionFor(ayah.translationEdition),
     });
-  } catch {
-    return NextResponse.json(
-      { error: "could not resolve that verse from the Quran API" },
-      { status: 502 },
-    );
+  } catch (error) {
+    // Upstream failure: say which source failed and how. Never fill in text.
+    if (error instanceof QuranSourceError) {
+      return NextResponse.json(
+        {
+          error: "could not resolve that verse from its source; try again later",
+          source: error.edition,
+          reason: error.kind,
+        },
+        { status: error.kind === "timeout" ? 504 : 502, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    throw error;
   }
 }
