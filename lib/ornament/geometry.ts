@@ -18,6 +18,20 @@ const TAU = Math.PI * 2;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
+ * Smallest tile / rosette radius we draw. Below this, 3-dp rounding starts to
+ * collapse vertices together, so the call is rejected instead of rendering a
+ * degenerate path.
+ */
+export const MIN_TILE = 4;
+export const MIN_RADIUS = 1;
+
+function assertFinite(values: Record<string, number>) {
+  for (const [name, v] of Object.entries(values)) {
+    if (!Number.isFinite(v)) throw new RangeError(`${name} must be a finite number`);
+  }
+}
+
+/**
  * Inner-vertex radius of an 8-point star built from two overlapping squares
  * of circumradius R: the concave vertices sit where the edges of the two
  * squares cross, at R·cos(45°)/cos(22.5°) ≈ 0.7654·R.
@@ -38,6 +52,7 @@ export function starPoints(
   rotation = 0,
 ): Point[] {
   if (!Number.isInteger(n) || n < 3) throw new RangeError("n must be an integer ≥ 3");
+  assertFinite({ cx, cy, outer, inner, rotation });
   if (!(outer > 0) || !(inner > 0) || inner >= outer) {
     throw new RangeError("require 0 < inner < outer");
   }
@@ -53,6 +68,8 @@ export function starPoints(
 /** Regular polygon vertices (used for octagon centres). */
 export function polygonPoints(cx: number, cy: number, radius: number, n: number, rotation = 0): Point[] {
   if (!Number.isInteger(n) || n < 3) throw new RangeError("n must be an integer ≥ 3");
+  assertFinite({ cx, cy, radius, rotation });
+  if (!(radius > 0)) throw new RangeError("radius must be > 0");
   return Array.from({ length: n }, (_, i) => {
     const a = rotation + (i * TAU) / n;
     return [r3(cx + radius * Math.cos(a)), r3(cy + radius * Math.sin(a))] as Point;
@@ -81,7 +98,8 @@ export function khatam(cx: number, cy: number, R: number): Point[] {
  * `stars` (outer outlines) and `straps` (inset outlines), drawn as strokes.
  */
 export function starAndCrossTile(size: number, strapInset = 0.78) {
-  if (!(size > 0)) throw new RangeError("size must be > 0");
+  assertFinite({ size, strapInset });
+  if (!(size >= MIN_TILE)) throw new RangeError(`size must be ≥ ${MIN_TILE}`);
   if (!(strapInset > 0 && strapInset < 1)) throw new RangeError("strapInset must be in (0, 1)");
   const R = size / 2;
   const corners: Point[] = [
@@ -104,7 +122,8 @@ export function starAndCrossTile(size: number, strapInset = 0.78) {
  * Centred on (0, 0) in a viewBox of [-R, -R, 2R, 2R].
  */
 export function rosette(R: number) {
-  if (!(R > 0)) throw new RangeError("R must be > 0");
+  assertFinite({ R });
+  if (!(R >= MIN_RADIUS)) throw new RangeError(`R must be ≥ ${MIN_RADIUS}`);
   return {
     star: toPath(khatam(0, 0, R)),
     strap: toPath(khatam(0, 0, R * 0.74)),

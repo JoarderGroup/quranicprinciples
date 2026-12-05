@@ -13,9 +13,22 @@ export interface HijriDate {
   en: string;
   /** Arabic, Arabic-Indic digits, e.g. "١٥ جمادى الآخرة ١٤٤٨ هـ" */
   ar: string;
-  /** Machine-readable Gregorian date for <time dateTime>. */
+  /** Machine-readable Gregorian civil date for <time dateTime>, in the same
+   * time zone as the Hijri date (so the two always describe the same day). */
   iso: string;
   method: typeof HIJRI_METHOD;
+}
+
+/** YYYY-MM-DD for the given instant in `timeZone`. */
+function civilDate(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function toHijri(date: Date, timeZone = "UTC"): HijriDate {
@@ -36,7 +49,7 @@ export function toHijri(date: Date, timeZone = "UTC"): HijriDate {
   return {
     en: `${pick("day")} ${pick("month")} ${pick("year")}`.replace(/\s+AH$/, "") + " AH",
     ar,
-    iso: date.toISOString().slice(0, 10),
+    iso: civilDate(date, timeZone),
     method: HIJRI_METHOD,
   };
 }

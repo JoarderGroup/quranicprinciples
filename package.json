@@ -11,7 +11,8 @@
     "test:db": "supabase test db tests/database --local",
     "test:cards": "node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/cards/*.test.ts",
     "test:journal": "node --test tests/journal/*.test.mjs && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/journal/*.test.tsx",
-    "test:ornament": "node --test tests/ornament/geometry.test.ts && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/ornament/render.test.tsx"
+    "test:ornament": "node --test tests/ornament/geometry.test.ts && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/ornament/render.test.tsx",
+    "test:visual": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -25,6 +26,8 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.3",
     "@types/node": "^22.14.0",
     "@types/react": "^19.1.0",

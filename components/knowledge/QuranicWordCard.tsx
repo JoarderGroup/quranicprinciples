@@ -64,7 +64,15 @@ export default function QuranicWordCard({
           <h3 id={titleId} className="font-display text-[28px] font-black tracking-[-0.035em]">
             {word.transliteration}
           </h3>
-          <MonoLabel className={word.reviewStatus === "approved" ? "text-deep" : "text-signal"}>
+          {/* Status text stays ink (AA); unreviewed states carry a signal rule
+              as the marker, never signal-coloured small text (B-05 / F-05). */}
+          <MonoLabel
+            className={
+              word.reviewStatus === "approved"
+                ? "text-deep"
+                : "border-s-[3px] border-signal ps-2 text-ink"
+            }
+          >
             {REVIEW_TEXT[word.reviewStatus]}
           </MonoLabel>
         </div>

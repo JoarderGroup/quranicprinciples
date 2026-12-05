@@ -123,7 +123,11 @@ export default async function FoundationLabPage({
               The word <Bidi className="font-arabic-ui">{principle.name_ar}</Bidi> shares its root with
               the verb for weighing.
             </p>
-            <RootChip root={principle.root_letters} occurrences={rootOccurrences} className="mt-3 block text-ink" />
+            <RootChip root={principle.root_letters} className="mt-3 block text-ink" />
+            <p className="mt-1 text-[14px]">
+              {rootOccurrences} occurrences{" "}
+              <span className="border-b-2 border-signal">(unverified: mock data)</span>
+            </p>
             <p className="mt-3 text-[14px] text-muted">Without isolation this line reorders itself. Every Arabic fragment in a Latin run passes through Bidi.</p>
           </Panel>
           <Panel className="p-6 md:p-8">
@@ -151,7 +155,7 @@ export default async function FoundationLabPage({
           </p>
           <p className="mt-4 text-[17px] leading-[1.6]">
             The ornament stays on the word&rsquo;s plate. Facts sit on plain paper, and anything a
-            reviewer has not checked says so in signal red.
+            reviewer has not checked says so in words, marked with a signal-red rule.
           </p>
         </div>
       </section>

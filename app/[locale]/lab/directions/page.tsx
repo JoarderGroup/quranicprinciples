@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { setRequestLocale } from "next-intl/server";
 import Ayah from "@/components/arabic/Ayah";
+import Bidi from "@/components/arabic/Bidi";
 import MonoLabel from "@/components/primitives/MonoLabel";
 import Rule from "@/components/primitives/Rule";
 import SectionLabel from "@/components/primitives/SectionLabel";
@@ -65,14 +66,17 @@ function Direction({
 }) {
   return (
     <section aria-labelledby={`dir-${letter}`} className="grid content-start">
-      <div className="flex items-baseline justify-between gap-3 border-b-[3px] border-ink pb-3">
+      <SectionLabel>Direction {letter}</SectionLabel>
+      <div className="mt-2 flex items-baseline justify-between gap-3 border-b-[3px] border-ink pb-3">
         <h2 id={`dir-${letter}`} className="font-display text-[26px] font-black tracking-[-0.035em]">
-          {letter}. {name}{" "}
-          <span lang="ar" dir="rtl" className="font-arabic-ui text-[18px] font-bold text-deep" style={{ unicodeBidi: "isolate" }}>
+          {name}{" "}
+          <Bidi lang="ar" dir="rtl" className="font-arabic-ui text-[18px] font-bold text-deep">
             {arabicName}
-          </span>
+          </Bidi>
         </h2>
-        {recommended && <MonoLabel className="text-signal">Recommended</MonoLabel>}
+        {recommended && (
+          <MonoLabel className="border-s-[3px] border-signal ps-2 text-ink">Recommended</MonoLabel>
+        )}
       </div>
       <p className="mt-3 text-[16px] leading-[1.55]">{summary}</p>
       <div className="mt-6">{specimen}</div>
@@ -99,6 +103,10 @@ export default async function DirectionsLabPage({
         All three keep the existing palette and fonts, so none of them is a rebrand. They differ
         in where the geometry lives and how much of it a reader sees. The Phase 01 green and gold
         proposal is already covered: deep green and gold are contract colours.
+      </p>
+      <p className="mt-3 max-w-[64ch] text-[15px] leading-[1.6] text-muted">
+        The specimen word in each direction, {principle.name_translit}, comes from the site&rsquo;s
+        mock data and has not been reviewed. Āyah 55:7 is fetched by reference.
       </p>
 
       <div className="mt-12 grid gap-14 lg:grid-cols-3 lg:gap-10">
@@ -152,7 +160,7 @@ export default async function DirectionsLabPage({
           summary="The current site, nearly unchanged. Geometry appears only as a rosette in section breaks; signal red stays the one accent. Fastest to ship, least distinctive."
           specimen={
             <div className="border border-rule bg-paper px-5 py-7">
-              <MonoLabel as="p" className="text-signal">Issue 01 · Principle</MonoLabel>
+              <SectionLabel>Issue 01 · Principle</SectionLabel>
               <div className="mt-2"><Word /></div>
               <Rule weight="major" className="my-4" />
               <Ayah surah={55} from={7} withTranslation={false} />
