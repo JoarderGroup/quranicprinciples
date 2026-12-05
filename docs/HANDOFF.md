@@ -2,7 +2,10 @@
 
 Branch `design/qp-0201a-visual-foundation` from `origin/main@335fc24`.
 Worktree: `~/HQ/20_Businesses/QP/worktrees/qp-0201a-visual-foundation`.
-Status: **local only. Not pushed, not deployed, no database change.**
+Status (updated 5 Dec 2026, after QP-0201B): **merged to `main` as PR #7
+(`76c40c1`) by the owner and therefore deployed to production by Vercel's Git
+integration.** The lab routes are live but noindex and unlinked. No database
+change. Codex's review and the fixes for it: `docs/reviews/`.
 
 Status labels: **[V]** verified this session with a command or tool · **[R]**
 founder-reported / vault-reported, not re-checked · **[P]** proposed · **[U]** untested.
@@ -11,11 +14,11 @@ founder-reported / vault-reported, not re-checked · **[P]** proposed · **[U]**
 
 | Area | State |
 |---|---|
-| Repo [V] | `main@335fc24`; Next 15.5.23, React 19, Tailwind 4, next-intl (en/ar/bn), node:test suites |
-| Production [V] | Deployed from **CLI** on 16 Aug 2026 from unpushed branch `agent/journal-launch`; not reproducible from GitHub |
+| Repo [V] | `main@335fc24` at the start of this task (now `76c40c1` with PR #7); Next 15.5.23, React 19, Tailwind 4, next-intl (en/ar/bn), node:test suites |
+| Production [V] | Was a **CLI** deploy (16 Aug 2026) from unpushed branch `agent/journal-launch`. Since the PR #7 merge (5 Dec, 19:01 UTC) it serves `main`, which dropped the journal article; PR #8 restores `agent/journal-launch` to `main` |
 | Dev/preview [V] | `quranicprinciples-src` built from `main` on 15 Aug 2026 |
 | Supabase [V] | Project `glxrdxvolumjfjrmldgm` **INACTIVE (paused)**; advisors unavailable; local migrations exist, remote state unknown ([R]: never applied) |
-| Dependencies [V] | `npm audit --omit=dev`: next critical; postcss, sharp, source-map-js high |
+| Dependencies [V] | `npm audit --omit=dev`: next critical (several advisory classes, including RCE and cache poisoning; see QP-0201B S-01); postcss, sharp, source-map-js high |
 | Resource Hub [V] | 161 root items, 147 root ZIPs (matches sheet REG-02) |
 | T3 Code [V] | MIT, active upstream; **not installed on this Mac — [U]** |
 
@@ -47,7 +50,7 @@ authored: all verses come from `<Ayah>` → `lib/quran.ts` by reference.
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | clean |
-| `npm test` (unit) | 2/2 |
+| `npm run test:unit` | 2/2 |
 | `npm run test:cards` | 33/33 |
 | journal tests | 18 + 2 |
 | `npm run test:ornament` | 8/8 + 7/7 |
@@ -64,7 +67,7 @@ marked "Draft · not reviewed". The editorial essay is sample copy, not scholars
 | ID | Bug | Where | Backlog |
 |---|---|---|---|
 | B-01 | English translation never renders: edition `eng-saheeh` returns 404 while the footer credits Saheeh International | `lib/quran.ts` config | QP-0201E |
-| B-02 | Mobile horizontal overflow to 482 px at 390 px width, caused by the header Subscribe chip (also on `/en/journal`) | `Header.tsx` | QP-0201F |
+| B-02 | Mobile horizontal overflow to 482 px at 390 px width, caused by the header Subscribe chip (every route). Separately, both homepages overflow to 1,704 px from a grid item that cannot shrink (QP-0201B, QP-B09) | `Header.tsx`, `app/[locale]/page.tsx` | QP-0201F |
 | B-03 | `validate.mjs` CLI guard fails when the path contains a space | `content/journal/validate.mjs` | QP-0201B |
 | B-04 | Verse number can orphan on its own line on mobile; join with a non-breaking space | `lib/quran.ts` | QP-0203B |
 | B-05 | Contract colours fail contrast: signal on paper 3.69:1 for 11 px labels, gold on paper 2.35:1 for card source lines | contract | F-05 |

@@ -14,6 +14,7 @@ QP-0201A · 5 Dec 2026. Companion to the authorization matrix in
 | S-05 | All `private.*` security-definer helpers set `search_path` | OK | grep: 7/9 and 1/6 definer/search_path counts | — |
 | S-06 | No storage buckets, no auth UI, no service-role use in app code | OK for now | grep | — |
 | S-07 | `.env.example` holds names only; no secrets in the repo | OK | read | — |
+| S-09 | `/api/card` accepts any verse range and fans out one upstream request per verse (twice with translation) | High (availability) | QP-0201B QP-B02: `app/api/card/route.ts:25–42`, `lib/quran.ts:100–122` | Claude Code: bound by per-sūrah verse counts and cap the span |
 | S-08 | Several local checkouts hold uncommitted work in a Google-Drive-synced folder (`Assets QP`) | Medium (data loss / sync conflict) | `git status` | Founder: commit/push or archive; keep repos out of synced folders |
 
 ## 2. Principles
@@ -29,7 +30,15 @@ QP-0201A · 5 Dec 2026. Companion to the authorization matrix in
 5. **Fail closed.** A missing source, translation, approval or permission hides
    content instead of guessing (the `<Ayah>` component already does this).
 
-## 3. Controls by domain
+## 3. Controls by domain — proposed [P]
+
+These are the target controls. Most are **not implemented yet**. QP-0201B
+(Codex) confirmed the gaps in today's SQL: approval is not bound to a
+reviewer principal and content hash; the journal citation audit can still be
+updated by the owner role; the public journal view projects the `entries`
+JSONB, whose database check only requires a non-empty array; and the
+Arabic-script check covers minor-edit text only. See
+`docs/reviews/QP-0201B-review.md` QP-B03 and QP-B12.
 
 | Domain | Controls |
 |---|---|

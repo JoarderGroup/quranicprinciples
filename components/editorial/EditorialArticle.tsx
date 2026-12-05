@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import MonoLabel from "@/components/primitives/MonoLabel";
+import SectionLabel from "@/components/primitives/SectionLabel";
 import "./editorial.css";
 
 /**
@@ -29,9 +29,8 @@ export function EditorialArticle({
   return (
     <article className={className} data-component="editorial-article">
       <header className="max-w-[48rem]">
-        <MonoLabel as="p" className="text-signal">
-          {kicker}
-        </MonoLabel>
+        {/* Contract §Layout: the section label above an H2 is SectionLabel. */}
+        <SectionLabel>{kicker}</SectionLabel>
         <h2 className="mt-4 font-display text-[clamp(36px,5.4vw,64px)] font-black leading-[0.98] tracking-[-0.035em]">
           {title}
         </h2>

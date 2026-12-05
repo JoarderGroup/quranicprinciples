@@ -45,7 +45,7 @@ export default function SourceNote({
       <MonoLabel as="p" className="text-ink">
         {label}
       </MonoLabel>
-      <div className="mt-1.5 text-ink">{children}</div>
+      <p className="mt-1.5 text-ink">{children}</p>
       <p className={`mt-2 text-[13px] ${statusTone}`}>{STATUS_TEXT[status]}</p>
     </aside>
   );

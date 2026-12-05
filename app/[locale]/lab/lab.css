@@ -1,0 +1,10 @@
+/* QP-0201A lab. The lab copy is English on every locale (it is not
+ * translated), so the wrapper carries lang="en". Under /ar the page keeps
+ * its RTL layout (grids, frames, margins mirror), but English text blocks
+ * keep left-to-right paragraph direction, so punctuation and alignment are
+ * correct. Anything with its own dir or a non-English lang (Arabic words,
+ * āyāt, Bangla glosses, <Bidi> runs) is left alone. */
+.qp-lab
+  :is(p, h1, h2, h3, h4, dt, dd, li, figcaption, blockquote, span, time, strong, em):not([dir]):lang(en) {
+  direction: ltr;
+}
