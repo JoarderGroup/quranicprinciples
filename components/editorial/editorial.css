@@ -1,0 +1,20 @@
+/* QP-0201A exploration — long-form prose rhythm. Tokens only, no hex. */
+.qp-prose p + p {
+  margin-top: 0.9em;
+}
+.qp-prose em {
+  font-style: italic;
+}
+/* Drop cap: Archivo black in --deep, three lines tall. Logical float so it
+   sits on the reading-start side in RTL. Latin only — never applied to
+   Arabic text, where initial letters join and must not be separated. */
+.qp-dropcap > p:first-child::first-letter {
+  float: inline-start;
+  font-family: var(--ff-display);
+  font-weight: 900;
+  font-size: 3.6em;
+  line-height: 0.82;
+  margin-inline-end: 0.08em;
+  margin-top: 0.08em;
+  color: var(--deep);
+}
