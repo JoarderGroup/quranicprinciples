@@ -11,7 +11,7 @@
     "test:db": "supabase test db tests/database --local",
     "test:cards": "node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/cards/*.test.ts",
     "test:journal": "node --test tests/journal/*.test.mjs && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/journal/*.test.tsx",
-    "test:ornament": "node --test tests/ornament/geometry.test.ts && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/ornament/render.test.tsx",
+    "test:ornament": "node --test tests/ornament/geometry.test.ts tests/ornament/lab-gate.test.ts && node --experimental-loader=./tests/cards/alias-loader.mjs --test tests/ornament/render.test.tsx",
     "test:visual": "playwright test"
   },
   "dependencies": {
