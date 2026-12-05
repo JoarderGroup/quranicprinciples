@@ -1,0 +1,16 @@
+/* QP-0201A ornament grounds. Derived from contract colours with color-mix,
+   following the D4 precedent (no new hex). In dark mode the contract
+   brightens --deep to a vivid teal, which is right for Arabic secondary
+   text but far too loud as a field colour, so the field is mixed back
+   toward the dark paper. Components fall back to var(--deep) without
+   this file. */
+:root {
+  --orn-deep-ground: var(--deep);
+  --orn-on-deep: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --orn-deep-ground: color-mix(in oklab, var(--deep) 24%, var(--paper));
+    --orn-on-deep: var(--ink);
+  }
+}
