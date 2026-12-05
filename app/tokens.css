@@ -30,7 +30,8 @@
   --card-rule: #d5cfbe;
 
   /* -- Type roles (families injected by next/font in layout) - */
-  --ff-display: var(--font-archivo);
+  --ff-display: var(--font-cinzel);
+  --ff-journal: var(--font-eb-garamond);
   --ff-editorial: var(--font-instrument);
   --ff-quran: var(--font-amiri-quran);
   --ff-arabic-ui: var(--font-noto-kufi);
@@ -60,8 +61,18 @@
    step paper→paper-2 takes in light mode, and a readable secondary
    mixed from the two surface colours. No new hex is introduced.
    Flagged for review in _BUILD-LOG.md. */
+:root[data-theme="dark"] {
+  --paper: #100f0d;
+  --ink: #f4f1e8;
+  --signal: #ff5233;
+  --deep: #3fd6bc;
+  --paper-2: color-mix(in oklab, var(--paper) 92%, var(--ink));
+  --muted: color-mix(in oklab, var(--ink) 64%, var(--paper));
+  --rule: color-mix(in oklab, var(--paper) 82%, var(--ink));
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --paper: #100f0d;
     --ink: #f4f1e8;
     --signal: #ff5233;
