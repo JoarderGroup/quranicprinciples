@@ -7,8 +7,10 @@ not forget. `quranicprinciples.com` · EN / العربية / বাংলা.
 
 1. **`DESIGN-CONTRACT.md` is frozen.** Every agent and human reads it before
    writing a line. Colours and type live in `app/tokens.css` — no hex anywhere else.
-2. **The text of an āyah is never authored here.** It is fetched from the Quran
-   API by reference (`lib/quran.ts`). We may discuss a verse; we never type one.
+2. **Arabic Qur’anic text is never authored here.** It is fetched from the Quran
+   API by reference (`lib/quran.ts`). An owner-reviewed English translation may
+   appear in a published Journal Markdown file when its Qur’an reference and
+   source are cited for the reader.
 3. **Arabic inside an LTR run always passes through `<Bidi>`**
    (`components/arabic/Bidi.tsx`), or source lines silently reorder.
 4. Card rendering is browser-side. Satori / `@vercel/og` are banned (no RTL).

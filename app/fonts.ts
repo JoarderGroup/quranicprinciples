@@ -12,6 +12,22 @@ export const archivo = localFont({
   variable: "--font-archivo",
 });
 
+export const cinzel = localFont({
+  src: "./fonts/Cinzel-var.ttf",
+  weight: "400 900",
+  display: "swap",
+  preload: true,
+  variable: "--font-cinzel",
+});
+
+export const ebGaramond = localFont({
+  src: "./fonts/EBGaramond-var.ttf",
+  weight: "400 800",
+  display: "swap",
+  preload: true,
+  variable: "--font-eb-garamond",
+});
+
 export const instrumentSerif = localFont({
   src: [
     { path: "./fonts/InstrumentSerif-Regular.woff2", weight: "400", style: "normal" },
@@ -65,6 +81,8 @@ export const jetbrainsMono = localFont({
 });
 
 export const fontClassNames = [
+  cinzel.variable,
+  ebGaramond.variable,
   archivo.variable,
   instrumentSerif.variable,
   amiriQuran.variable,

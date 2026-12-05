@@ -9,6 +9,19 @@ A Journal is not an Issue. No five-beat spine, no department, no Depth Dial.
 Series only: `foundation` · `soul` · `philosophy` · `convergence` · `civilization`
 (27-Journal-Editorial-Map.md).
 
+## Published Markdown policy — owner-approved
+
+`published/*.md` is the fast, owner-authored publication path. An
+owner-reviewed **English** Qur’an translation may appear in this Markdown when
+the entry cites the relevant Qur’an reference and gives readers a source in its
+`## References` section. Arabic Qur’anic text remains API/reference-only and
+is never pasted into a Journal file.
+
+This is distinct from the JSON draft-packet contract below: a model must still
+not generate, edit, or certify any Qur’an translation. The owner is responsible
+for reviewing translations and citations before changing a Markdown entry to
+`status: published`.
+
 ## The model: one public publication, not a revision chain
 
 Unlike `essay` (Issue content, append-only via `supersedes_id`), a
