@@ -18,7 +18,7 @@ operation and needs the founder's go-ahead.**
 |---|---|---|---|---|---|
 | [#7](https://github.com/JoarderGroup/quranicprinciples/pull/7) | QP-0201A lab prototype, docs | `3a32715` | 36 | **Merged** 19:00Z, live | — |
 | [#8](https://github.com/JoarderGroup/quranicprinciples/pull/8) | Journal launch: real article, demo entries removed, Cinzel/EB Garamond, theme toggle, new Header and home | `a20f73d` | 23 | Open, not draft, no review | Fixes the live 404 and the mobile overflow (B09/B10). **Edits the frozen `DESIGN-CONTRACT.md` and `tokens.css`** (F-04). `/ar` and `/bn/journal` become 404, which is intended: they have no entries and no links point to them. |
-| [#9](https://github.com/JoarderGroup/quranicprinciples/pull/9) | Codex review and fixes, Playwright/axe suite, **lab gate** (new today) | `f1b6efc` | 34 | Draft | Lab returns 404 on production unless `QP_LAB_PUBLIC=1` (F-11). Adds devDependencies only. |
+| [#9](https://github.com/JoarderGroup/quranicprinciples/pull/9) | Codex review and fixes, Playwright/axe suite, **lab gate** (new today) | `33f8345` | 34 | Draft | Lab returns 404 on production unless `QP_LAB_PUBLIC=1` (F-11). Adds devDependencies only. |
 | [#10](https://github.com/JoarderGroup/quranicprinciples/pull/10) | `/api/card` range cap of 10, checked against the 114 verse counts (S-09) | `3149c55` | 5 | Draft | Invalid ranges return 400 with no upstream calls |
 | [#11](https://github.com/JoarderGroup/quranicprinciples/pull/11) | English from AlQuran Cloud `en.sahih`; Arabic mirror fallback; timeouts, retries, typed errors | `23d5609` | 8 | Draft, stacked on #10, **blocked on F-03** | English appears on the home page and on cards. Pages showing English regenerate daily (ISR). |
 | [#12](https://github.com/JoarderGroup/quranicprinciples/pull/12) | Next 15.5.29; postcss, sharp, source-map-js and fast-uri patched (B01) | `00010c7` | 2 | Draft | `npm audit`: 0 vulnerabilities |
@@ -32,7 +32,7 @@ for the plan reason in §1, not because of the code.
 
 ## 3. Integration result
 
-Branch `integration/qp-0201e` = `main` + #8 + #9 (`f1b6efc`) + #11 (with #10)
+Branch `integration/qp-0201e` = `main` + #8 + #9 (`f1b6efc`; `33f8345` adds docs only) + #11 (with #10)
 + #12. Head `4bc7041`. Pushed; not for merging.
 
 | Check | `main` | Integration |
