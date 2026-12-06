@@ -17,7 +17,7 @@ const ayah: AyahContent = {
   surahName: "Ar-Raḥmān",
   from: 7,
   to: 9,
-  arabic: "وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ",
+  arabic: "نص تجريبي للبطاقة وليس آية", // placeholder, not verse text (hard rule 1)
   translation: "And the heaven He raised and imposed the balance",
   translationEdition: "eng-ummmuhammad",
   root: "و-ز-ن",
@@ -117,7 +117,7 @@ test("the Arabic verse text is carried through unmodified — not reversed, not 
   assert.ok(html.includes(ayah.arabic), "Arabic verse text was not carried through verbatim");
   // And it must render inside a properly isolated RTL block, not bare in
   // an LTR run (contract §Bidi / .ayah-text in globals.css).
-  assert.match(html, /class="ayah-text[^"]*"[^>]*>[^<]*وَالسَّمَاءَ/);
+  assert.match(html, /class="ayah-text[^"]*"[^>]*>[^<]*نص تجريبي/);
 });
 
 test('every Arabic fragment renders lang="ar" (Bidi/RootChip/ar-block convention)', () => {

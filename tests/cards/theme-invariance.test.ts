@@ -83,7 +83,7 @@ const ayah: AyahContent = {
   surahName: "Ar-Raḥmān",
   from: 7,
   to: 9,
-  arabic: "وَٱلسَّمَآءَ رَفَعَهَا وَوَضَعَ ٱلۡمِيزَانَ",
+  arabic: "نص تجريبي للبطاقة وليس آية", // placeholder, not verse text (hard rule 1)
   translation: "And the heaven He raised and imposed the balance",
   translationEdition: "eng-ummmuhammad",
   root: "و-ز-ن",

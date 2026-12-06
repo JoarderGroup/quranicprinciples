@@ -31,7 +31,7 @@ founder-reported in planning docs, unverified · **[P]** proposed.
 | `QP/worktrees/qp-0201a-visual-foundation` | `design/qp-0201a-visual-foundation` | this task |
 
 The two vault worktrees are registered at a path that no longer exists
-(`/Users/shariaranshajid/Assets QP/...`); the folder moved under `HQ/`. `git
+(`~/Assets QP/...`); the folder moved under `HQ/`. `git
 worktree repair` is needed before anyone operates on them.
 
 ### 1.3 Application (on `main`)

@@ -15,7 +15,7 @@
     {
       "ordinal": 1,
       "heading": "This entry is invalid on purpose",
-      "body_md": "The English prose here is fine, but then it quotes a verse directly: وَاللَّهُ يَعْلَمُ وَأَنتُمْ لَا تَعْلَمُونَ — which body_md may never contain. Verse text only ever enters the site through ayah_refs, by reference."
+      "body_md": "The English prose here is fine, but then it contains Arabic-script text directly: نص عربي للاختبار فقط — which body_md may never contain. Verse text only ever enters the site through ayah_refs, by reference."
     }
   ],
   "ayah_refs": [
