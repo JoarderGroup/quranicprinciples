@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { eligibility, endorsedKeys, rawKey, revokedFromEnv, rootKeysFromEnv, type Eligibility, type SignedReview, type TrustedKey } from "@/lib/editorial/publication";
+import { eligibility, endorsedKeys, rawKey, validRecord, revokedFromEnv, rootKeysFromEnv, type Eligibility, type SignedReview, type TrustedKey } from "@/lib/editorial/publication";
 
 export interface JournalReference {
   label: string;
@@ -275,7 +275,14 @@ export interface JournalFileReport {
 
 function readJournal() {
   const { keys, records, ledgers } = editorialRegister();
-  return journalFiles().map((fileName) => {
+  const files = journalFiles();
+  const names = new Set(files.map((f) => path.basename(f, ".md")));
+  // A ledger that matches no file and holds a record nobody can attribute
+  // (malformed, or no path) could be hiding a withdrawal: fail closed for all.
+  const damaged = ledgers
+    .filter((l) => !names.has(l.name) && l.records.some((r) => !validRecord(r)))
+    .map((l) => l.name);
+  return files.map((fileName) => {
     const source = fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8");
     const repoPath = `content/journal/published/${fileName}`;
     const { metadata } = parseFrontmatter(source, fileName);
@@ -285,6 +292,11 @@ function readJournal() {
       status: metadata.status,
       records,
       ledger: ledgers.filter((l) => l.name === path.basename(fileName, ".md")).flatMap((l) => l.records),
+      misplaced: ledgers
+        .filter((l) => l.name !== path.basename(fileName, ".md"))
+        .flatMap((l) => l.records)
+        .filter((r) => !!r && typeof r === "object" && (r as { path?: unknown }).path === repoPath).length,
+      ledgerStoreDamaged: damaged.length ? damaged.join(", ") : undefined,
       keys,
       religiousReviewRequired: true,
     });
