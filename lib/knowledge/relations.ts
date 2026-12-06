@@ -1,5 +1,5 @@
 import { principle, ayahRefs } from "@/lib/mock/principle";
-import { citationsIn } from "@/lib/journal/citations";
+import { notesFor } from "@/lib/journal/citations";
 import type { JournalEntry } from "@/lib/journal/content";
 import { vocabulary } from "./vocabulary";
 import type { EntityRef, EntitySummary, Relation } from "./types";
@@ -52,7 +52,7 @@ export function articleRelations(entry: JournalEntry): Relation[] {
   const seen = new Set<string>();
   const out: Relation[] = [];
   for (const section of entry.sections) {
-    for (const c of citationsIn(section.body, entry.references)) {
+    for (const { citation: c } of notesFor(section.body, entry.references)) {
       const to: EntityRef =
         c.kind === "quran"
           ? ayahRange(c.surah, c.from, c.to)

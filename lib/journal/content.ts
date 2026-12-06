@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { eligibility, type Eligibility, type PublicationRecord, type TrustedKey } from "@/lib/editorial/publication";
 
 export interface JournalReference {
   label: string;
@@ -40,7 +41,10 @@ export interface JournalEntry {
   references: JournalReference[];
 }
 
-const JOURNAL_DIRECTORY = path.join(process.cwd(), "content", "journal", "published");
+const ROOT = process.cwd();
+const JOURNAL_DIRECTORY = path.join(ROOT, "content", "journal", "published");
+const EDITORIAL_DIRECTORY = path.join(ROOT, "content", "editorial");
+const TEST_EDITORIAL_DIRECTORY = path.join(ROOT, "tests", "fixtures", "editorial");
 const REFERENCE_HEADING = /^##\s+(references|sources|citations)\s*$/im;
 const VALID_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -162,9 +166,8 @@ function findHighlights(body: string, sections: JournalSection[]) {
     .map((text) => ({ heading: "From the entry", text }));
 }
 
-function parseEntry(fileName: string, source: string): JournalEntry | null {
+function parseEntry(fileName: string, source: string): JournalEntry {
   const { metadata, body: unparsedBody } = parseFrontmatter(source, fileName);
-  if ((metadata.status ?? "draft") !== "published") return null;
 
   const slug = required(metadata, "slug", fileName);
   if (!VALID_SLUG.test(slug)) throw new Error(`Journal ${fileName} has an invalid slug: ${slug}`);
@@ -210,10 +213,75 @@ function journalFiles() {
     .filter((file) => file.endsWith(".md") && file !== "README.md" && !file.startsWith("_"));
 }
 
+function readJsonArray<T>(file: string): T[] {
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(data)) throw new Error(`${file} must hold a JSON array`);
+  return data as T[];
+}
+
+function jsonFiles(dir: string) {
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => path.join(dir, f)) : [];
+}
+
+/**
+ * Test keys are trusted only in a local build that asks for them
+ * (QP_EDITORIAL_TEST_KEYS=1) and never on Vercel, so a preview or
+ * production deployment can only use the human-held keys in content/editorial.
+ */
+export function testKeysAllowed() {
+  return process.env.QP_EDITORIAL_TEST_KEYS === "1" && !process.env.VERCEL && !process.env.VERCEL_ENV;
+}
+
+export function editorialRegister() {
+  const keyFiles = [path.join(EDITORIAL_DIRECTORY, "trusted-keys.json")];
+  const recordDirs = [path.join(EDITORIAL_DIRECTORY, "publication-records")];
+  if (testKeysAllowed()) {
+    keyFiles.push(path.join(TEST_EDITORIAL_DIRECTORY, "test-keys.json"));
+    recordDirs.push(path.join(TEST_EDITORIAL_DIRECTORY, "publication-records"));
+  }
+  const keys = keyFiles.filter((f) => fs.existsSync(f)).flatMap((f) => readJsonArray<TrustedKey>(f));
+  const records = recordDirs.flatMap(jsonFiles).flatMap((f) => readJsonArray<PublicationRecord>(f));
+  return { keys, records };
+}
+
+export interface JournalFileReport {
+  file: string;
+  path: string;
+  slug: string | null;
+  eligibility: Eligibility;
+}
+
+function readJournal() {
+  const { keys, records } = editorialRegister();
+  return journalFiles().map((fileName) => {
+    const source = fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8");
+    const repoPath = `content/journal/published/${fileName}`;
+    const { metadata } = parseFrontmatter(source, fileName);
+    const gate = eligibility({
+      path: repoPath,
+      source,
+      status: metadata.status,
+      records,
+      keys,
+      religiousReviewRequired: true,
+    });
+    return { fileName, repoPath, source, metadata, gate };
+  });
+}
+
+/** Every file in published/ with the reason it is or is not public. */
+export function journalPublicationReport(): JournalFileReport[] {
+  return readJournal().map((f) => ({ file: f.fileName, path: f.repoPath, slug: f.metadata.slug ?? null, eligibility: f.gate }));
+}
+
+/**
+ * Entries a reader may see. Rendering, the sitemap, alternates and the
+ * locale switcher all go through here, so the gate is the same everywhere.
+ */
 export function getPublishedJournalEntries(locale?: string) {
-  const entries = journalFiles()
-    .map((fileName) => parseEntry(fileName, fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8")))
-    .filter((entry): entry is JournalEntry => entry !== null)
+  const entries = readJournal()
+    .filter((f) => f.gate.publishable)
+    .map((f) => parseEntry(f.fileName, f.source))
     .filter((entry) => !locale || entry.locale === locale)
     .sort((a, b) => a.series.localeCompare(b.series) || a.episode - b.episode || a.title.localeCompare(b.title));
 
@@ -238,6 +306,28 @@ export function journalSeries(entries: JournalEntry[]) {
   );
 }
 
+/**
+ * Every published Journal series and entry route, as "<locale>/journal/…".
+ * The language switcher links to another language only where this exact
+ * route exists there; otherwise it goes to that language's Journal page.
+ */
+export function publishedJournalRoutes() {
+  const routes = new Set<string>();
+  for (const e of getPublishedJournalEntries()) {
+    routes.add(`${e.locale}/journal/${e.series}`);
+    routes.add(`${e.locale}/journal/${e.series}/${e.slug}`);
+  }
+  return [...routes];
+}
+
 export function publishedJournalLocales() {
   return [...new Set(getPublishedJournalEntries().map((entry) => entry.locale))];
+}
+
+/**
+ * Parse one file in published/ WITHOUT the publication gate. For tests and
+ * editorial tools only; no page may call this.
+ */
+export function parseJournalFileUnchecked(fileName: string) {
+  return parseEntry(fileName, fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8"));
 }

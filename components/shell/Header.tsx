@@ -5,13 +5,13 @@ import ThemeToggle from "./ThemeToggle";
 import MobileNav from "./MobileNav";
 import NavLinks from "./NavLinks";
 import { NAV_ITEMS } from "./nav";
-import { publishedJournalLocales } from "@/lib/journal/content";
+import { publishedJournalRoutes } from "@/lib/journal/content";
 
 export default async function Header() {
   const t = await getTranslations("shell");
   const tn = await getTranslations("nav");
   const items = NAV_ITEMS.map((i) => ({ ...i, label: tn(i.key) }));
-  const journalLocales = publishedJournalLocales();
+  const journalRoutes = publishedJournalRoutes();
 
   return (
     <header className="qp-header sticky top-0 z-50 bg-paper">
@@ -26,7 +26,7 @@ export default async function Header() {
 
         <div className="ms-auto flex shrink-0 items-center gap-1 md:gap-2">
           <div className="hidden md:block">
-            <LocaleSwitcher journalLocales={journalLocales} />
+            <LocaleSwitcher journalRoutes={journalRoutes} />
           </div>
           <ThemeToggle labels={{ toLight: tn("themeToLight"), toDark: tn("themeToDark") }} />
           <Link href={"/#newsletter" as never} className="qp-subscribe qp-header-subscribe">
@@ -36,7 +36,7 @@ export default async function Header() {
             items={items}
             labels={{ menu: tn("menu"), close: tn("close"), subscribe: t("subscribe"), nav: tn("label") }}
           >
-            <LocaleSwitcher journalLocales={journalLocales} />
+            <LocaleSwitcher journalRoutes={journalRoutes} />
           </MobileNav>
         </div>
       </div>

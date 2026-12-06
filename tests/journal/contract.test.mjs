@@ -35,3 +35,35 @@ test("content contract: featured media needs a licence and credit", () => {
   p.featured_media = { src: "/x.jpg", alt: "x" };
   assert.equal(validatePacket(p).valid, false);
 });
+
+/* Codex review of #15: the review check could be skipped. */
+test("content contract: a contract packet must state lifecycle_state", () => {
+  const p = clone();
+  delete p.lifecycle_state;
+  assert.match(validatePacket(p).errors.join("\n"), /lifecycle_state: required/);
+});
+
+test("content contract: a cited packet cannot be marked clear, with or without a lifecycle state", () => {
+  for (const state of ["editorial_review", undefined]) {
+    const p = clone();
+    p.editorial_status = "clear";
+    if (state) p.lifecycle_state = state;
+    else delete p.content_id, delete p.lifecycle_state;
+    assert.equal(validatePacket(p).valid, false);
+  }
+});
+
+test("content contract: a body citation must be listed in the structured references", () => {
+  const p = clone();
+  p.entries[0].body_md += "\n\nA synthetic sentence. **(Qur'an 2:286)**";
+  assert.match(validatePacket(p).errors.join("\n"), /ayah_refs: body cites Qur'an 2:286/);
+  const h = clone();
+  h.entries[0].body_md += "\n\nA synthetic sentence. **(*Sahih Muslim*, no. 75)**";
+  assert.match(validatePacket(h).errors.join("\n"), /hadith_refs: body cites muslim no. 75/);
+});
+
+test("content contract: a packet cannot name its own reviewer", () => {
+  const p = clone();
+  p.reviewer = "Any Name";
+  assert.match(validatePacket(p).errors.join("\n"), /reviewer: must be null/);
+});

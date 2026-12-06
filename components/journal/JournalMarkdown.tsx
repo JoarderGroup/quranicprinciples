@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import Ayah from "@/components/arabic/Ayah";
-import { blocksOf, parseCitation, type Note } from "@/lib/journal/citations";
-
-/** A blockquote whose citation is `**(Qur'an S:A)**` or `**(Qur'an S:A–B)**`. */
-const QURAN_CITE = /\*\*\(Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*\s*$/;
-/** A blockquote cited to a hadith collection. */
-const HADITH_CITE = /\*\*\(\*?Sahih|\*\*\(\*?Sunan|\*\*\(\*?Jami/;
+import { blocksOf, INLINE_TOKEN, parseBlock, parseCitation, type Note } from "@/lib/journal/citations";
 
 export interface QuoteLabels {
   quoteHeld: string;
@@ -13,7 +8,7 @@ export interface QuoteLabels {
   note: string;
 }
 
-/** Hands out the section's notes in reading order. */
+/** Hands out one block's notes in reading order. */
 function cursor(notes: Note[]) {
   let i = 0;
   return () => notes[i++];
@@ -30,12 +25,12 @@ function Marker({ note, label }: { note: Note | undefined; label: string }) {
   );
 }
 
+/** Mirrors inlineCitations() in lib/journal/citations.ts token for token. */
 function inline(text: string, next: () => Note | undefined, label: string): ReactNode[] {
   const result: ReactNode[] = [];
-  const token = /(\*\*.+?\*\*|\*[^*\n]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   let cursorAt = 0;
 
-  for (const match of text.matchAll(token)) {
+  for (const match of text.matchAll(INLINE_TOKEN)) {
     const index = match.index ?? 0;
     if (index > cursorAt) result.push(text.slice(cursorAt, index));
     const value = match[0];
@@ -63,21 +58,21 @@ function inline(text: string, next: () => Note | undefined, label: string): Reac
  * Renders journal Markdown. Qur'anic quotations are NOT printed from the
  * Markdown: the English in the file is a Saheeh International quotation, held
  * back until its licence is confirmed (F-03). The āyah is shown in Arabic by
- * reference (lib/quran.ts) with its reference and a quran.com link.
+ * reference (lib/quran.ts) with its reference and a quran.com link. A
+ * quotation that mentions a Qur'an reference in any other form is held too
+ * (parseBlock fails closed).
  *
- * Every citation the author marked becomes a numbered note marker; `notes`
- * (from notesFor on the same body) supplies the numbers.
+ * Blocks and notes come from the same parser (lib/journal/citations.ts), and
+ * each block takes only its own notes, so a marker can never borrow another
+ * block's number.
  */
 export default function JournalMarkdown({ body, labels, notes = [] }: { body: string; labels: QuoteLabels; notes?: Note[] }) {
-  const next = cursor(notes);
-  return blocksOf(body).map((block, index) => {
-    if (block.startsWith("> ")) {
-      const text = block.replace(/^>\s?/gm, " ").trim();
-      const q = text.match(QURAN_CITE);
-      if (q) {
-        const surah = Number(q[1]);
-        const from = Number(q[2]);
-        const to = q[3] ? Number(q[3]) : undefined;
+  return blocksOf(body).map((raw, index) => {
+    const b = parseBlock(raw);
+    const next = cursor(notes.filter((n) => n.block === index));
+    switch (b.kind) {
+      case "quran-quote": {
+        const { surah, from, to } = b;
         const ref = `${surah}:${from}${to ? `–${to}` : ""}`;
         const note = next();
         return (
@@ -104,15 +99,24 @@ export default function JournalMarkdown({ body, labels, notes = [] }: { body: st
           </div>
         );
       }
-      const cls = HADITH_CITE.test(text) ? "qp-hadith" : "qp-pull";
-      return <blockquote key={index} className={cls}>{inline(text, next, labels.note)}</blockquote>;
+      case "held-quote": {
+        const markers: ReactNode[] = [];
+        for (let n = next(); n; n = next()) markers.push(<Marker key={n.n} note={n} label={labels.note} />);
+        return (
+          <p key={index} className="qp-pending my-8" data-held="quotation">
+            {labels.quoteHeld}
+            {markers}
+          </p>
+        );
+      }
+      case "quote":
+        return <blockquote key={index} className={b.hadith ? "qp-hadith" : "qp-pull"}>{inline(b.text, next, labels.note)}</blockquote>;
+      case "h3":
+        return <h3 key={index} className="mt-8 font-editorial text-[22px] leading-tight">{inline(b.text, next, labels.note)}</h3>;
+      case "ul":
+        return <ul key={index} className="my-6 list-disc space-y-2 ps-6">{b.items.map((item, i) => <li key={i}>{inline(item, next, labels.note)}</li>)}</ul>;
+      case "p":
+        return <p key={index} className="mb-6">{inline(b.text, next, labels.note)}</p>;
     }
-    if (block.startsWith("### ")) {
-      return <h3 key={index} className="mt-8 font-editorial text-[22px] leading-tight">{inline(block.slice(4), next, labels.note)}</h3>;
-    }
-    if (block.split(/\r?\n/).every((line) => /^[-*]\s+/.test(line))) {
-      return <ul key={index} className="my-6 list-disc space-y-2 ps-6">{block.split(/\r?\n/).map((line, item) => <li key={item}>{inline(line.replace(/^[-*]\s+/, ""), next, labels.note)}</li>)}</ul>;
-    }
-    return <p key={index} className="mb-6">{inline(block.replace(/\r?\n/g, " "), next, labels.note)}</p>;
   });
 }

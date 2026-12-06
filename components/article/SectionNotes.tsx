@@ -19,7 +19,12 @@ export default function SectionNotes({ summary, children }: { summary: string; c
       if (wide.matches) el.open = true;
     };
     const follow = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      let id = "";
+      try {
+        id = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return; // a malformed fragment such as #% must not break the notes
+      }
       if (id && el.querySelector(`[id="${CSS.escape(id)}"]`)) el.open = true;
     };
     sync();

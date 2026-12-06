@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 
 /*
@@ -83,6 +84,16 @@ test("mobile menu: keyboard open, focus kept inside, Escape closes and returns f
   await expect(button).toBeFocused();
 });
 
+test("mobile menu closes when focus moves behind it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  const button = page.locator("header button[aria-controls]");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.locator('header button[aria-label^="Use"]').focus();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
 test("desktop nav marks the current section; skip link reaches main", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en/p/al-mizan");
@@ -116,8 +127,13 @@ test("article: notes, markers and the standing line", async ({ page }) => {
   );
   expect(broken).toBe(0);
   await expect(page.locator('[data-state="not-reviewed"]')).toHaveText("Not yet reviewed");
-  // No English Saheeh quotation is printed (F-03).
-  expect(await page.locator("#article-body").innerText()).not.toContain("it is expected that your Lord will resurrect you");
+  // No English quotation from a Qur'an quote block is printed (F-03). The
+  // held text is read from the source file at test time, never copied here.
+  const md = fs.readFileSync("content/journal/published/the-hour-when-the-sky-descends.md", "utf8");
+  const held = [...md.matchAll(/^> "([^"]{20,})" \*\*\(Qur'an /gm)].map((m) => m[1].slice(0, 40));
+  expect(held.length).toBeGreaterThan(0);
+  const text = await page.locator("#article-body").innerText();
+  for (const h of held) expect(text).not.toContain(h);
 });
 
 test("article on a phone: notes are a disclosure that a marker opens", async ({ page }) => {
@@ -169,7 +185,9 @@ test("SEO: canonical, alternates, robots and structured data", async ({ page, re
     expect(sitemap, `sitemap must not list ${hidden}`).not.toContain(hidden);
   }
   const robots = await (await request.get("/robots.txt")).text();
-  expect(robots).toContain("Disallow: /*/lab/");
+  // The lab is gated by a server 404, not robots.txt, so crawlers can read noindex.
+  expect(robots).not.toContain("/lab/");
+  expect(robots).toContain("Disallow: /api/");
   expect(robots).toContain("Sitemap:");
 });
 

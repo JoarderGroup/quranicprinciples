@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic test keys. Trusted only when QP_EDITORIAL_TEST_KEYS=1 and not on Vercel. They grant nothing on any deployment.",
+  "keys": [
+    {
+      "keyId": "test-publisher",
+      "privateKey": "MC4CAQAwBQYDK2VwBCIEIGEp5UwQUZUXeJv9GVmJCDj8AbV24S/r9rXdmAcuvcP1"
+    },
+    {
+      "keyId": "test-religious",
+      "privateKey": "MC4CAQAwBQYDK2VwBCIEIIwLto7OSLiDgeKACvMAV0jNt37POBWHNbFZ0OaA3RN5"
+    }
+  ]
+}

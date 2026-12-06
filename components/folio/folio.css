@@ -627,7 +627,6 @@
     padding-block: 10px 4px;
     color: var(--muted);
     font-weight: 400;
-    pointer-events: none;
     list-style: none;
   }
   .qp-notes > summary::-webkit-details-marker {

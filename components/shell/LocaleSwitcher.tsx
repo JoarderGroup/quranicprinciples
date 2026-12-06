@@ -12,11 +12,12 @@ const LABELS: Record<string, { label: string; lang: string; className: string }>
 };
 
 /**
- * Language switcher. Journal entries exist only in the languages they were
- * published in; for any other language the switcher goes to that language's
+ * Language switcher. A Journal series or entry exists only where it was
+ * published; the switcher links to the same route in another language only
+ * when that exact route is published there, and otherwise to that language's
  * Journal page (which lists the English entries) instead of a 404.
  */
-export default function LocaleSwitcher({ journalLocales = [] }: { journalLocales?: string[] }) {
+export default function LocaleSwitcher({ journalRoutes = [] }: { journalRoutes?: string[] }) {
   const t = useTranslations("shell");
   const locale = useLocale();
   const pathname = usePathname();
@@ -27,7 +28,7 @@ export default function LocaleSwitcher({ journalLocales = [] }: { journalLocales
       {routing.locales.map((l) => {
         const { label, lang, className } = LABELS[l];
         const active = l === locale;
-        const inJournalEntry = pathname.startsWith("/journal/") && !journalLocales.includes(l);
+        const inJournalEntry = pathname.startsWith("/journal/") && !journalRoutes.includes(`${l}${pathname}`);
         const href = inJournalEntry ? "/journal" : ({ pathname, params } as never);
         return (
           <Link

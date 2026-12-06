@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "publish",
+    "path": "content/journal/published/the-hour-when-the-sky-descends.md",
+    "sha256": "9d46aca196607d31e9cd65f23c76db951d8477a253ae8a7176714d434b528db6",
+    "date": "2026-12-05",
+    "summary": "TEST FIXTURE ONLY. Not an editorial or religious review.",
+    "editorialReview": {
+      "by": "Test fixture",
+      "date": "2026-12-05"
+    },
+    "religiousReview": {
+      "by": "Test fixture",
+      "date": "2026-12-05",
+      "scope": "none: test fixture"
+    },
+    "signatures": [
+      {
+        "keyId": "test-publisher",
+        "signature": "duSIaqeOAVNR9xpIa7Ov/8+nPuY2cQeqrLQOSFvg0BFZ3NSj8TluBThhoOAvHfzxCENi9KrYIHrIP/cmf6/LDQ=="
+      },
+      {
+        "keyId": "test-religious",
+        "signature": "w8jnD8Opad9kNsjnIwk9NEqVDSiFV1OUzn/86TL0043C5G2Pq9jgu3O+QDHVWFqJqKL5R25kh6AwIc0281JjDw=="
+      }
+    ]
+  }
+]

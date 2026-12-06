@@ -1,7 +1,7 @@
 # Published Journal entries
 
 Put one production-ready Markdown file in this folder for each Journal entry.
-Only a file with `status: published` is rendered on the website. Draft files are ignored completely, so you can prepare entries here safely.
+A file here is rendered only when it has `status: published` **and** a human-signed publication record for its exact bytes in `content/editorial/publication-records/` (editor and religious reviewer). Without one it is withheld everywhere: page, listings, sitemap. Any edit makes the approval stale until it is signed again. See [`docs/qp-0203/EDITORIAL-ENFORCEMENT.md`](../../../docs/qp-0203/EDITORIAL-ENFORCEMENT.md); `npm run editorial:status` explains each file.
 
 Start by copying [`../TEMPLATE.md`](../TEMPLATE.md). A published entry must have:
 

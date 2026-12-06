@@ -1,0 +1,10 @@
+# Who may change who can publish. These paths decide what the public site
+# shows (lib/editorial/publication.ts). CODEOWNERS only takes effect with
+# branch protection that requires code-owner review on main: see
+# docs/qp-0203/EDITORIAL-ENFORCEMENT.md (founder decision F-EDIT-2).
+/content/editorial/                 @anshajid
+/lib/editorial/                     @anshajid
+/lib/journal/content.ts             @anshajid
+/scripts/editorial/                 @anshajid
+/tests/fixtures/editorial/          @anshajid
+/.github/CODEOWNERS                 @anshajid

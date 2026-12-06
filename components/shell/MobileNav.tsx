@@ -8,7 +8,10 @@ import type { NavItem } from "./nav";
 
 /**
  * Menu panel under 1024 px. Escape closes it and returns focus to the
- * button; Tab stays inside the panel while it is open; a route change closes it.
+ * button; Tab wraps inside the button and panel while it is open; if focus
+ * reaches anything else (a click behind the panel, assistive-tech jumps) the
+ * menu closes, so focus is never inside a page hidden behind an open menu.
+ * A route change closes it.
  */
 export default function MobileNav({
   items,
@@ -49,8 +52,16 @@ export default function MobileNav({
         first.focus();
       }
     };
+    const onFocus = (e: FocusEvent) => {
+      const t = e.target as Node | null;
+      if (t && !panel.current?.contains(t) && t !== button.current) setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
   }, [open]);
 
   return (

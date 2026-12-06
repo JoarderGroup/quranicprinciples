@@ -15,7 +15,7 @@ Hermes, Claude) prepares it. It extends the existing Journal packet
 | `summary` | packet | author/agent | ≤ 320 chars, no Arabic script |
 | article body | `entries[].body_md` | author/agent | no Arabic script: āyāt only by reference |
 | `author` | packet, frontmatter | author | a real name; never invented |
-| `reviewer` | packet (null), frontmatter `reviewer` | **editor** | page says "Not yet reviewed" until set |
+| `reviewer` | packet (must be null), signed publication record | **editor** | page says "Not yet reviewed" until set; a packet naming a reviewer is rejected |
 | `religious_reviewer` | frontmatter | **religious reviewer** | required before approval when Qur'an/hadith are cited |
 | `ayah_refs` | packet | author/agent | `{surah, ayah, translation_edition}`; text fetched by `lib/quran.ts` |
 | `hadith_refs` | packet | author/agent | `{collection, number, source_url?}`; link only if the author listed one |
@@ -47,6 +47,10 @@ draft → research_complete → editorial_review → religious_review* → appro
 - `scheduled → published` needs a human editor: autonomous publishing is
   not switched on.
 - Only `published` and `revised` are public and indexable (`isPublic`).
+- **A state is not authority.** What the site shows is decided only by a
+  human-signed publication record for the exact file bytes
+  (`EDITORIAL-ENFORCEMENT.md`). `canTransition` describes the workflow; it
+  does not authenticate anyone.
 
 ## 3. Example and validation
 

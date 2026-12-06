@@ -40,8 +40,15 @@ export default async function JournalLandingPage({ params }: { params: Promise<{
           Each series is a continuing conversation. Read in order, or enter where the question meets you.
         </p>
         <StandingLine className="max-w-[58ch]" />
-        {entryLocale && <p className="qp-status mt-2 w-fit">{t("journalOnlyEnglish")}</p>}
+        {entryLocale && entries.length > 0 && <p className="qp-status mt-2 w-fit">{t("journalOnlyEnglish")}</p>}
       </header>
+
+      {entries.length === 0 && (
+        <div className="qp-pending mt-14 max-w-[58ch]" data-state="journal-empty">
+          <p className="font-semibold text-ink">{t("journalNoneTitle")}</p>
+          <p className="mt-2">{t("journalNoneBody")}</p>
+        </div>
+      )}
 
       <div className="mt-14 space-y-14">
         {journalSeries(entries).map(({ key, title }) => {

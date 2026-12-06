@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:test": "QP_EDITORIAL_TEST_KEYS=1 next build",
+    "editorial:status": "node scripts/editorial/publication.mjs status",
     "start": "next start",
     "lint": "next lint",
     "test:unit": "node --test tests/unit/quran.test.ts tests/unit/newsletter.test.ts",

@@ -55,7 +55,16 @@ export function parseCitation(inner: string, references: { label: string; url: s
   }));
   if (refs.length === 0) return null;
   const label = plain(inner);
-  const listed = references.find((r) => plain(r.label).startsWith(label));
+  // A listed reference is used only when it names exactly the same
+  // collection/number pairs: no. 75 must never borrow the link for no. 758.
+  const key = (pairs: { collection: HadithCollection; number: number }[]) =>
+    pairs.map((p) => `${p.collection}:${p.number}`).sort().join("|");
+  const want = key(refs);
+  const listed = references.find((r) => {
+    const head = plain(r.label).split(/\s[—–]\s/)[0];
+    const pairs = [...head.matchAll(HADITH_PART)].map((m) => ({ collection: COLLECTIONS[m[1]], number: Number(m[2]) }));
+    return pairs.length > 0 && key(pairs) === want;
+  });
   return { kind: "hadith", refs, label, url: listed?.url };
 }
 
@@ -71,6 +80,8 @@ export interface Note {
   citation: Citation;
   /** True when the citation closes a block quotation (the āyah is displayed). */
   inQuote: boolean;
+  /** Index of the block (blocksOf) the marker is rendered in. */
+  block: number;
 }
 
 /** Split exactly as JournalMarkdown does, so notes and markers line up. */
@@ -78,12 +89,88 @@ export function blocksOf(body: string) {
   return body.split(/\r?\n\s*\r?\n/).map((b) => b.trim()).filter(Boolean);
 }
 
-/** Numbered notes for a body, starting at `start`. */
+/** The inline tokens JournalMarkdown renders: bold, italic, external link. */
+export const INLINE_TOKEN = /(\*\*.+?\*\*|\*[^*\n]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+
+/**
+ * Citations exactly as the inline renderer meets them: a bold citation is a
+ * marker; other bold text is searched again (it is rendered recursively);
+ * link labels and italics are printed as they are, so a citation inside them
+ * is not a marker and gets no note.
+ */
+export function inlineCitations(text: string, references: { label: string; url: string }[] = []): Citation[] {
+  const out: Citation[] = [];
+  for (const m of text.matchAll(INLINE_TOKEN)) {
+    const v = m[0];
+    if (v.startsWith("**")) {
+      const c = v.startsWith("**(") && v.endsWith(")**") ? parseCitation(v.slice(3, -3), references) : null;
+      if (c) out.push(c);
+      else out.push(...inlineCitations(v.slice(2, -2), references));
+    }
+  }
+  return out;
+}
+
+/** A Qur'anic quotation: text, then exactly one Qur'an citation at the very end. */
+export const QURAN_QUOTE = /\*\*\(Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*$/;
+const MENTIONS_QURAN = /Qur'?an\W{0,3}\d{1,3}\s*:\s*\d{1,3}/i;
+
+export type Block =
+  | { kind: "quran-quote"; surah: number; from: number; to?: number }
+  /** A quotation that cites the Qur'an in any other form: its text is held. */
+  | { kind: "held-quote"; text: string }
+  | { kind: "quote"; hadith: boolean; text: string }
+  | { kind: "h3"; text: string }
+  | { kind: "ul"; items: string[] }
+  | { kind: "p"; text: string };
+
+const HADITH_QUOTE = /\*\*\(\*?(Sahih|Sunan|Jami)/;
+
+/**
+ * One parse for renderer and notes. Fails closed: a block quotation that
+ * mentions a Qur'an reference but is not in the exact quotation form is
+ * never printed (the English in our files is a Saheeh quotation, F-03).
+ */
+export function parseBlock(block: string): Block {
+  if (block.startsWith(">")) {
+    const text = block.replace(/^>\s?/gm, " ").replace(/\s+/g, " ").trim();
+    const q = text.match(QURAN_QUOTE);
+    const quranCites = inlineCitations(text).filter((c) => c.kind === "quran").length;
+    if (q && quranCites === 1 && inlineCitations(text).length === 1) {
+      return { kind: "quran-quote", surah: Number(q[1]), from: Number(q[2]), to: q[3] ? Number(q[3]) : undefined };
+    }
+    if (q || quranCites > 0 || MENTIONS_QURAN.test(text)) return { kind: "held-quote", text };
+    return { kind: "quote", hadith: HADITH_QUOTE.test(text), text };
+  }
+  if (block.startsWith("### ")) return { kind: "h3", text: block.slice(4) };
+  const lines = block.split(/\r?\n/);
+  if (lines.every((line) => /^[-*]\s+/.test(line))) return { kind: "ul", items: lines.map((l) => l.replace(/^[-*]\s+/, "")) };
+  return { kind: "p", text: block.replace(/\r?\n/g, " ") };
+}
+
+function blockCitations(b: Block, references: { label: string; url: string }[]): Citation[] {
+  switch (b.kind) {
+    case "quran-quote": {
+      const ref = `${b.surah}:${b.from}${b.to ? `–${b.to}` : ""}`;
+      return [parseCitation(`Qur'an ${ref}`, references)!];
+    }
+    case "held-quote":
+    case "quote":
+    case "h3":
+    case "p":
+      return inlineCitations(b.text, references);
+    case "ul":
+      return b.items.flatMap((i) => inlineCitations(i, references));
+  }
+}
+
+/** Notes in reading order, each tied to the block whose marker shows it. */
 export function notesFor(body: string, references: { label: string; url: string }[], start = 1): Note[] {
   const notes: Note[] = [];
-  for (const block of blocksOf(body)) {
-    const inQuote = block.startsWith("> ");
-    for (const c of citationsIn(block, references)) notes.push({ n: start + notes.length, citation: c, inQuote });
-  }
+  blocksOf(body).forEach((raw, block) => {
+    const b = parseBlock(raw);
+    const inQuote = b.kind === "quran-quote";
+    for (const c of blockCitations(b, references)) notes.push({ n: start + notes.length, citation: c, inQuote, block });
+  });
   return notes;
 }

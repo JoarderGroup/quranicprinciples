@@ -1,0 +1,21 @@
+[
+  {
+    "keyId": "test-publisher",
+    "holder": "TEST KEY - local test builds only, never trusted on Vercel",
+    "roles": [
+      "publisher",
+      "editor"
+    ],
+    "publicKey": "MCowBQYDK2VwAyEAaB6tY3sAC/MmUikCTCUYwVmzgTcIk4OTFgdKyor5jCI=",
+    "revoked": null
+  },
+  {
+    "keyId": "test-religious",
+    "holder": "TEST KEY - local test builds only, never trusted on Vercel",
+    "roles": [
+      "religious_reviewer"
+    ],
+    "publicKey": "MCowBQYDK2VwAyEAbi9P9nuC1cf7AsKXnDpLjrq/yV99u9ijyRJYn55dbdY=",
+    "revoked": null
+  }
+]
