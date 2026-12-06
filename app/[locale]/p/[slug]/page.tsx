@@ -23,14 +23,24 @@ import MonoLabel from "@/components/primitives/MonoLabel";
 import Rule from "@/components/primitives/Rule";
 import SectionLabel from "@/components/primitives/SectionLabel";
 import FeatureArticle from "@/components/feature/FeatureArticle";
+import Breadcrumbs from "@/components/shell/Breadcrumbs";
+import QuranicWordCard from "@/components/knowledge/QuranicWordCard";
+import RelatedGroup from "@/components/knowledge/RelatedGroup";
+import { getPublishedJournalEntries } from "@/lib/journal/content";
+import { relationsFrom, relationsTo, summarize } from "@/lib/knowledge/relations";
+import type { EntitySummary } from "@/lib/knowledge/types";
+import { vocabulary } from "@/lib/knowledge/vocabulary";
 import { getTranslations } from "next-intl/server";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale, slug: principle.slug }));
 }
 
-export async function generateMetadata() {
-  return { title: essay.title };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  // Sample essay awaiting scholarly review: canonical and alternates set, not indexed.
+  return pageMetadata({ locale, path: `/p/${principle.slug}`, title: `${principle.name_translit}: ${principle.name_en}`, description: "Prototype principle, awaiting scholarly review.", index: false });
 }
 
 /** ⭐ FEATURE — board 03 exactly. The Depth Dial lives here. */
@@ -43,6 +53,9 @@ export default async function FeaturePage({
   setRequestLocale(locale);
   if (slug !== principle.slug) notFound();
   const t = await getTranslations("feature");
+  const tn = await getTranslations("nav");
+  const tk = await getTranslations("knowledge");
+  const tf = await getTranslations("folio");
   const waqiah = departments.find((d) => d.key === "waqiah")!;
 
   const renderingBodies = Object.fromEntries(
@@ -50,13 +63,10 @@ export default async function FeaturePage({
   ) as Record<Depth, string>;
 
   const breadcrumb = (
-    <MonoLabel as="p" className="text-muted">
-      <Link href="/">Quranic Principles</Link> /{" "}
-      <Link href="/issue/1">Issue 01</Link> /{" "}
-      <span className="text-signal">
-        {waqiah.name_translit} — {waqiah.name_en}
-      </span>
-    </MonoLabel>
+    <Breadcrumbs
+      label={tn("breadcrumb")}
+      items={[{ label: tn("home"), href: "/" }, { label: tn("principles"), href: "/principles" }, { label: principle.name_translit }]}
+    />
   );
 
   const kicker = (
@@ -77,9 +87,9 @@ export default async function FeaturePage({
       from={7}
       to={9}
       sourceLine={
-        <MonoLabel className="text-gold">
+        <MonoLabel className="text-muted">
           Sūrah ar-Raḥmān 55:7–9 &middot;{" "}
-          <RootChip root={principle.root_letters} occurrences={rootOccurrences} className="text-gold" />
+          <RootChip root={principle.root_letters} occurrences={rootOccurrences} className="text-muted" />
         </MonoLabel>
       }
     />
@@ -142,7 +152,21 @@ export default async function FeaturePage({
     </aside>
   );
 
+  // Connections read from the principle record (ayah_ref rows) and the
+  // vocabulary record it names. Nothing is linked that the records do not hold.
+  const all = getPublishedJournalEntries();
+  const pref = { kind: "principle" as const, id: principle.slug };
+  const rel = relationsFrom(pref, all);
+  const ayat = rel.filter((r) => r.to.kind === "ayah").map((r) => summarize(r.to, all)).filter(Boolean) as EntitySummary[];
+  const words = rel.filter((r) => r.to.kind === "word").map((r) => summarize(r.to, all)).filter(Boolean) as EntitySummary[];
+  const articles = relationsTo(pref, all).filter((r) => r.from.kind === "article").map((r) => summarize(r.from, all)).filter(Boolean) as EntitySummary[];
+  const word = vocabulary.find((w) => w.relatedPrinciples.includes(principle.slug));
+
   return (
+    <>
+    <p className="qp-preview-banner" role="note">
+      <span className="wrap block">{tf("principleSampleNotice")}</span>
+    </p>
     <FeatureArticle
       renderings={renderingBodies}
       standfirst={standfirst}
@@ -154,5 +178,36 @@ export default async function FeaturePage({
       ayahSlot={ayahSlot}
       rightRail={rightRail}
     />
+    <section aria-labelledby="p-connections" className="wrap qp-connections">
+      <div className="qp-jadwal" aria-hidden="true" />
+      <h2 id="p-connections" className="qp-title mt-10 text-[clamp(28px,3.4vw,40px)]">{tk("principleLinks")}</h2>
+      <div className="qp-split mt-8">
+        {word && (
+          <div>
+            <p className="qp-kicker">{tk("vocabFromPrinciple")}</p>
+            <QuranicWordCard
+              className="mt-4"
+              word={{
+                arabic: word.arabic,
+                transliteration: word.transliteration,
+                glossEn: word.meaning.en,
+                glossBn: word.meaning.bn ?? undefined,
+                root: word.root,
+                anchor: word.references[0],
+                occurrences: word.occurrences ? { value: word.occurrences.value, verified: word.occurrences.verified, source: "prototype record" } : undefined,
+                reviewStatus: word.review,
+              }}
+            />
+            <Link href={`/words/${word.slug}`} className="qp-link mt-3">{tk("journeyNext")}: {word.transliteration}</Link>
+          </div>
+        )}
+        <div className="grid content-start gap-10">
+          <RelatedGroup id="p-ayat" title={tk("quranForPrinciple")} entities={ayat} empty="" />
+          <RelatedGroup id="p-words" title={tf("relatedWords")} entities={words} empty={tf("noRelatedWords")} />
+          <RelatedGroup id="p-articles" title={tf("relatedArticles")} entities={articles} empty={tk("noArticleForPrinciple")} />
+        </div>
+      </div>
+    </section>
+    </>
   );
 }

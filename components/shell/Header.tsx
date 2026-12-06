@@ -3,20 +3,15 @@ import { Link } from "@/i18n/navigation";
 import LocaleSwitcher from "./LocaleSwitcher";
 import ThemeToggle from "./ThemeToggle";
 import MobileNav from "./MobileNav";
-
-/** Section links. Only real routes or home anchors: no dead /d/* links. */
-export const NAV_ITEMS = [
-  { key: "journal", href: "/journal" },
-  { key: "principles", href: "/p/al-mizan" },
-  { key: "words", href: "/#words" },
-  { key: "revelation", href: "/#revelation" },
-  { key: "history", href: "/#history" },
-] as const;
+import NavLinks from "./NavLinks";
+import { NAV_ITEMS } from "./nav";
+import { publishedJournalLocales } from "@/lib/journal/content";
 
 export default async function Header() {
   const t = await getTranslations("shell");
   const tn = await getTranslations("nav");
   const items = NAV_ITEMS.map((i) => ({ ...i, label: tn(i.key) }));
+  const journalLocales = publishedJournalLocales();
 
   return (
     <header className="qp-header sticky top-0 z-50 bg-paper">
@@ -26,30 +21,22 @@ export default async function Header() {
         </Link>
 
         <nav aria-label={tn("label")} className="hidden flex-1 lg:block">
-          <ul className="flex items-center gap-7">
-            {items.map((i) => (
-              <li key={i.key}>
-                <Link href={i.href as never} className="qp-navlink">
-                  {i.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavLinks items={items} className="flex items-center gap-7" linkClassName="qp-navlink" />
         </nav>
 
         <div className="ms-auto flex shrink-0 items-center gap-1 md:gap-2">
           <div className="hidden md:block">
-            <LocaleSwitcher />
+            <LocaleSwitcher journalLocales={journalLocales} />
           </div>
           <ThemeToggle labels={{ toLight: tn("themeToLight"), toDark: tn("themeToDark") }} />
-          <Link href={"/#newsletter" as never} className="qp-subscribe hidden sm:inline-flex">
+          <Link href={"/#newsletter" as never} className="qp-subscribe qp-header-subscribe">
             {t("subscribe")}
           </Link>
           <MobileNav
             items={items}
-            labels={{ menu: tn("menu"), close: tn("close"), subscribe: t("subscribe") }}
+            labels={{ menu: tn("menu"), close: tn("close"), subscribe: t("subscribe"), nav: tn("label") }}
           >
-            <LocaleSwitcher />
+            <LocaleSwitcher journalLocales={journalLocales} />
           </MobileNav>
         </div>
       </div>

@@ -11,7 +11,8 @@ import SurahGrid from "@/components/soul/SurahGrid";
 import { commandCounts, facultyCounts, soulStats } from "@/lib/mock/soul";
 
 export async function generateMetadata() {
-  return { title: "The Soul Index" };
+  // Mock aggregates (lib/mock/soul.ts): kept out of search.
+  return { title: "The Soul Index", robots: { index: false, follow: true } };
 }
 
 /** ⭐ THE SOUL INDEX — 06-Soul-Index.md. Scroll-progressive throughout. */

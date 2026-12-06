@@ -1,45 +1,71 @@
-import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getPublishedJournalEntries, journalSeries } from "@/lib/journal/content";
-import MonoLabel from "@/components/primitives/MonoLabel";
-import Rule from "@/components/primitives/Rule";
-import SectionLabel from "@/components/primitives/SectionLabel";
+import { pageMetadata } from "@/lib/seo";
+import Breadcrumbs from "@/components/shell/Breadcrumbs";
+import StandingLine from "@/components/journal/StandingLine";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const own = getPublishedJournalEntries(locale).length > 0;
+  return pageMetadata({
+    locale,
+    path: "/journal",
+    title: "Journal",
+    description: "Long-form writing from Quranic Principles, kept in sequence by series.",
+    // Arabic and Bangla show the English list until entries exist in those languages.
+    locales: [...new Set(getPublishedJournalEntries().map((e) => e.locale))],
+    index: own,
+  });
+}
 
 export default async function JournalLandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const entries = getPublishedJournalEntries(locale);
-  if (entries.length === 0) notFound();
+  const t = await getTranslations("folio");
+  const tn = await getTranslations("nav");
+  const own = getPublishedJournalEntries(locale);
+  // No entries in this language yet: list the English ones, marked as English,
+  // instead of a 404 behind a navigation link.
+  const entries = own.length > 0 ? own : getPublishedJournalEntries("en");
+  const entryLocale = own.length > 0 ? undefined : "en";
 
   return (
-    <div className="wrap py-12 md:py-16">
-      <SectionLabel>Journal</SectionLabel>
-      <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(44px,7vw,78px)] leading-[0.96] tracking-[-0.01em]">
-        Long-form writing, kept in sequence.
-      </h1>
-      <p className="mt-6 max-w-[58ch] font-editorial text-[22px] italic leading-[1.4]">
-        Each series is a continuing conversation. Read in order, or enter where the question meets you.
-      </p>
+    <div className="wrap py-10 md:py-14">
+      <Breadcrumbs label={tn("breadcrumb")} items={[{ label: tn("home"), href: "/" }, { label: tn("journal") }]} />
+      <header className="qp-section-head mt-8">
+        <p className="qp-kicker">{tn("journal")}</p>
+        <h1 lang="en" className="qp-title text-[clamp(38px,5.6vw,68px)]">Long-form writing, kept in sequence.</h1>
+        <p lang="en" className="qp-standfirst text-muted">
+          Each series is a continuing conversation. Read in order, or enter where the question meets you.
+        </p>
+        <StandingLine className="max-w-[58ch]" />
+        {entryLocale && <p className="qp-status mt-2 w-fit">{t("journalOnlyEnglish")}</p>}
+      </header>
 
-      <div className="mt-16 space-y-14">
+      <div className="mt-14 space-y-14">
         {journalSeries(entries).map(({ key, title }) => {
           const seriesEntries = entries.filter((entry) => entry.series === key);
           return (
             <section key={key} aria-labelledby={`series-${key}`}>
-              <div className="flex items-baseline justify-between gap-6 border-t border-rule pt-4">
-                <h2 id={`series-${key}`} className="font-display text-[clamp(28px,4vw,44px)] leading-none tracking-[-0.01em]">
-                  <Link href={`/journal/${key}`}>{title}</Link>
+              <div className="flex items-baseline justify-between gap-6 border-t border-gold pt-4">
+                <h2 id={`series-${key}`} lang="en" className="qp-title text-[clamp(28px,4vw,42px)]">
+                  <Link href={`/journal/${key}`} locale={entryLocale as never}>{title}</Link>
                 </h2>
-                <MonoLabel className="text-muted">{seriesEntries.length} entries</MonoLabel>
+                <span className="text-[13px] text-muted">{seriesEntries.length} {seriesEntries.length === 1 ? "entry" : "entries"}</span>
               </div>
-              <ol className="mt-5">
+              <ol className="mt-4">
                 {seriesEntries.map((entry) => (
                   <li key={entry.slug} className="border-b border-rule">
-                    <Link href={`/journal/${key}/${entry.slug}`} className="grid gap-3 py-6 md:grid-cols-[70px_minmax(0,1fr)_minmax(200px,.7fr)] md:items-baseline">
-                      <MonoLabel className="text-signal">{String(entry.episode).padStart(2, "0")}</MonoLabel>
-                      <span className="font-display text-[26px] leading-tight tracking-[-0.01em]">{entry.title}</span>
-                      <span className="text-[14px] leading-[1.5] text-muted">{entry.deck}</span>
+                    <Link
+                      href={`/journal/${key}/${entry.slug}`}
+                      locale={entryLocale as never}
+                      lang="en"
+                      className="grid gap-2 py-6 md:grid-cols-[90px_minmax(0,1fr)_minmax(200px,.8fr)] md:items-baseline md:gap-6"
+                    >
+                      <span className="qp-kicker">{t("episode")} {entry.episode}</span>
+                      <span className="qp-title text-[26px]">{entry.title}</span>
+                      <span className="font-journal text-[16px] leading-[1.5] text-muted">{entry.deck}</span>
                     </Link>
                   </li>
                 ))}
@@ -48,7 +74,6 @@ export default async function JournalLandingPage({ params }: { params: Promise<{
           );
         })}
       </div>
-      <Rule weight="major" className="mt-16" />
     </div>
   );
 }

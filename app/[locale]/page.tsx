@@ -9,6 +9,17 @@ import ManuscriptDivider from "@/components/ornament/ManuscriptDivider";
 import CalligraphyHeading from "@/components/knowledge/CalligraphyHeading";
 import QuranicWordCard, { type QuranicWord } from "@/components/knowledge/QuranicWordCard";
 import NewsletterForm from "@/components/newsletter/NewsletterForm";
+import { jsonLd, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return pageMetadata({
+    locale,
+    path: "",
+    title: SITE_NAME,
+    description: "One principle. One incident. One thing you will not forget. Quranic principles in English, Arabic and Bangla.",
+  });
+}
 
 /* QP-0203 M1 homepage (preview). Every block uses existing, sourced material:
  * the Al-Mīzān principle (āyāt by reference only), the one published journal
@@ -37,6 +48,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={jsonLd({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: SITE_NAME,
+          url: `${SITE_URL}/${locale}`,
+          inLanguage: locale,
+          publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+        })}
+      />
       <p className="qp-preview-banner">
         <span className="wrap block">{t("previewBanner")}</span>
       </p>
@@ -152,7 +174,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className="qp-standfirst text-muted">{t("wordsBody")}</p>
         </div>
         <div className="mt-10 grid gap-8 md:grid-cols-2">
-          <QuranicWordCard word={WORD} />
+          <div>
+            <QuranicWordCard word={WORD} />
+            <Link href="/words/mizan" className="qp-link mt-3">{t("openWord")}</Link>
+          </div>
           <div className="qp-pending h-fit">
             <p className="font-semibold text-ink">{t("wordsNext")}</p>
             <p className="mt-2">{t("wordsNextBody")}</p>

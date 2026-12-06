@@ -27,6 +27,14 @@ export interface JournalEntry {
   author: string;
   date: string;
   deck: string;
+  /** Optional editorial metadata (content contract, docs/qp-0203/CONTENT-CONTRACT.md).
+   * Absent fields stay absent: the page never fills them in. */
+  contentId: string | null;
+  reviewer: string | null;
+  religiousReviewer: string | null;
+  revised: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   highlights: JournalHighlight[];
   sections: JournalSection[];
   references: JournalReference[];
@@ -183,6 +191,12 @@ function parseEntry(fileName: string, source: string): JournalEntry | null {
     author: metadata.author || "Quranic Principles",
     date: metadata.date || "",
     deck,
+    contentId: metadata.content_id || null,
+    reviewer: metadata.reviewer || null,
+    religiousReviewer: metadata.religious_reviewer || null,
+    revised: metadata.revised || null,
+    seoTitle: metadata.seo_title || null,
+    seoDescription: metadata.seo_description || null,
     highlights: findHighlights(body, sections),
     sections,
     references,

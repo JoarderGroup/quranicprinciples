@@ -28,11 +28,19 @@
 }
 .qp-wordmark {
   font-family: var(--ff-editorial);
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: clamp(19px, 2.4vw, 28px);
   letter-spacing: -0.005em;
   line-height: 1;
   color: var(--ink);
   white-space: nowrap;
+}
+/* Below 380 px the masthead keeps the wordmark, theme and menu; Subscribe
+   moves into the menu panel. (A plain display rule here would override
+   Tailwind's layered `hidden`, which is why this is not a utility class.) */
+@media (max-width: 379px) {
+  .qp-header .qp-header-subscribe {
+    display: none;
+  }
 }
 .qp-navlink {
   display: inline-flex;
@@ -390,7 +398,7 @@
   margin-block: 56px 18px;
   scroll-margin-top: 96px;
 }
-.qp-article-body > section:first-child > p:first-of-type::first-letter {
+.qp-dropcap > p:first-of-type::first-letter {
   float: inline-start;
   font-family: var(--ff-editorial);
   font-size: 4.1em;
@@ -433,9 +441,435 @@
   color: var(--muted);
 }
 
+/* ====================================================================
+   QP-0203 M2–M3
+   ==================================================================== */
+
+/* -- Current section in the navigation ------------------------------- */
+.qp-navlink[aria-current] {
+  color: var(--ink);
+  border-block-end-color: var(--deep);
+  border-block-end-width: 2px;
+}
+.qp-drawer-link[aria-current] {
+  color: var(--deep);
+  box-shadow: inset 3px 0 0 var(--deep);
+  padding-inline-start: 12px;
+}
+[dir="rtl"] .qp-drawer-link[aria-current] {
+  box-shadow: inset -3px 0 0 var(--deep);
+}
+
+/* -- Breadcrumbs ------------------------------------------------------ */
+.qp-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.qp-crumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qp-crumbs li + li::before {
+  content: "/";
+  padding-inline: 8px;
+  color: var(--rule);
+}
+.qp-crumbs a {
+  display: inline-block;
+  padding-block: 6px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+}
+.qp-crumbs a:hover {
+  color: var(--ink);
+  text-decoration-color: var(--deep);
+}
+.qp-crumbs [aria-current] {
+  color: var(--ink);
+}
+
+/* -- Article byline -------------------------------------------------- */
+.qp-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: 16px;
+  max-width: 58rem;
+}
+.qp-byline dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.qp-byline dd {
+  margin: 0;
+  font-family: var(--ff-journal);
+  font-size: 17px;
+}
+.qp-byline dd[data-state="not-reviewed"] {
+  font-family: inherit;
+  font-size: 14px;
+  border-inline-start: 3px solid var(--signal);
+  padding-inline-start: 8px;
+}
+
+/* -- Article layout: contents | matn | notes ------------------------- */
+.qp-article-layout {
+  display: grid;
+  gap: 24px;
+}
+.qp-toc {
+  display: none;
+}
+.qp-toc-compact {
+  border-block: 1px solid var(--rule);
+  padding-block: 4px;
+  max-width: 66ch;
+}
+.qp-toc-compact > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep);
+}
+@media (min-width: 1280px) {
+  .qp-article-layout {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: 48px;
+  }
+  .qp-toc {
+    display: block;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--gold);
+    padding-inline-end: 20px;
+  }
+  .qp-toc .qp-contents li {
+    font-size: 15px;
+  }
+  .qp-toc-compact {
+    display: none;
+  }
+}
+
+.qp-sec {
+  display: grid;
+  gap: 0 48px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .qp-sec {
+    grid-template-columns: minmax(0, 66ch) minmax(13rem, 15rem);
+  }
+  .qp-sec-notes {
+    padding-block-start: 70px; /* level with the section heading */
+  }
+}
+.qp-sec-text.qp-article-body {
+  max-width: 66ch;
+}
+
+/* Note markers in the text. */
+.qp-noteref {
+  font-family: var(--ff-display);
+  font-size: 0.62em;
+  line-height: 0;
+  padding-inline-start: 2px;
+}
+.qp-noteref a {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.35em 0.15em;
+  text-align: center;
+  color: var(--deep);
+  font-weight: 600;
+  text-decoration: none;
+}
+.qp-noteref a:hover {
+  text-decoration: underline;
+}
+:target {
+  scroll-margin-top: 96px;
+}
+
+/* Margin notes: open beside the text on wide screens, a disclosure below. */
+.qp-notes {
+  border-block-start: 1px solid var(--gold);
+  margin-block: 4px 32px;
+}
+.qp-notes > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--deep);
+}
+@media (min-width: 1024px) {
+  .qp-notes {
+    margin-block: 0;
+  }
+  .qp-notes > summary {
+    min-height: 0;
+    padding-block: 10px 4px;
+    color: var(--muted);
+    font-weight: 400;
+    pointer-events: none;
+    list-style: none;
+  }
+  .qp-notes > summary::-webkit-details-marker {
+    display: none;
+  }
+}
+.qp-notes-list {
+  display: grid;
+}
+.qp-note {
+  display: grid;
+  grid-template-columns: 1.8em minmax(0, 1fr);
+  padding-block: 10px;
+  border-block-end: 1px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.qp-note:target {
+  background: var(--paper-2);
+  box-shadow: inset 3px 0 0 var(--deep);
+}
+.qp-note-n {
+  color: var(--deep);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.qp-note-ref a {
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.qp-note-ref a:hover {
+  text-decoration-color: var(--deep);
+}
+.qp-note-status {
+  margin-block-start: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.qp-note-back {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--deep);
+}
+
+/* -- Connections (related entities) ---------------------------------- */
+.qp-connections {
+  margin-block-start: clamp(48px, 7vw, 88px);
+}
+.qp-connections-grid {
+  display: grid;
+  gap: 40px;
+}
+@media (min-width: 768px) {
+  .qp-connections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
+@media (min-width: 1200px) {
+  .qp-connections-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.qp-entity-list {
+  margin-block-start: 10px;
+  border-block-start: 1px solid var(--ink);
+}
+.qp-entity {
+  border-block-end: 1px solid var(--rule);
+}
+.qp-entity-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding-block: 12px;
+  min-height: 44px;
+}
+a.qp-entity-link:hover .qp-entity-title {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.qp-entity-kind {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.qp-entity-title {
+  grid-column: 1;
+  font-family: var(--ff-journal);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.qp-entity-sub {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+.qp-entity-review {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: start;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: end;
+  max-width: 11ch;
+}
+.qp-entity-review[data-review="sample"],
+.qp-entity-review[data-review="draft"] {
+  color: var(--ink);
+  border-inline-start: 3px solid var(--signal);
+  padding-inline-start: 6px;
+}
+.qp-related-empty {
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.qp-reading-list {
+  margin-block-start: 10px;
+  border-block-start: 1px solid var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.qp-reading-list li {
+  border-block-end: 1px solid var(--rule);
+}
+.qp-reading-list a {
+  display: block;
+  padding-block: 10px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.qp-reading-list a:hover {
+  text-decoration-color: var(--deep);
+}
+.qp-corrections {
+  margin-block-start: 56px;
+  padding: 22px clamp(16px, 3vw, 28px);
+  border: 1px solid var(--rule);
+  border-inline-start: 3px solid var(--deep);
+  max-width: 50rem;
+}
+
+/* -- Principles and vocabulary --------------------------------------- */
+.qp-principle-link {
+  display: grid;
+  gap: 4px;
+}
+.qp-principle-link:hover .qp-title {
+  color: var(--deep);
+}
+.qp-lexicon {
+  border-block-start: 1px solid var(--ink);
+}
+.qp-lexicon-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 20px;
+  padding-block: 18px;
+  border-block-end: 1px solid var(--rule);
+}
+.qp-lexicon-row:hover .qp-title {
+  color: var(--deep);
+}
+.qp-lexicon-ar {
+  font-size: clamp(34px, 5vw, 44px);
+  line-height: 1.4;
+}
+.qp-lexicon-root,
+.qp-lexicon-row > .qp-status {
+  grid-column: 3;
+  font-size: 14px;
+  color: var(--muted);
+  justify-self: start;
+}
+@media (min-width: 900px) {
+  .qp-lexicon-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+  .qp-lexicon-root,
+  .qp-lexicon-row > .qp-status {
+    grid-column: auto;
+  }
+}
+.qp-lex-facts {
+  display: grid;
+  border-block-start: 1px solid var(--ink);
+  max-width: 46rem;
+}
+.qp-lex-facts > div {
+  display: grid;
+  gap: 2px 24px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--rule);
+}
+@media (min-width: 640px) {
+  .qp-lex-facts > div {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+.qp-lex-facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.qp-lex-facts dd {
+  margin: 0;
+  font-family: var(--ff-journal);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.qp-unverified {
+  display: inline;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  border-block-end: 2px solid var(--signal);
+}
+
 /* Arabic and Bangla UI copy is still English in places (translation pending).
    Let each block take its direction from its own first letter, so English
    punctuation does not flip under dir="rtl". */
-:lang(ar) main :is(p, h1, h2, h3, li, dt, dd, legend, small, strong, figcaption, .qp-status, .qp-preview-banner .wrap) {
+:lang(ar) main :is(p, h1, h2, h3, li, dt, dd, legend, small, strong, figcaption, summary, .qp-status) {
   unicode-bidi: plaintext;
+}
+/* Kept out of the :is() above so its specificity stays low enough for the
+   breadcrumb rule below to override it. */
+:lang(ar) .qp-preview-banner .wrap,
+:lang(ar) main .qp-entity-link > span {
+  unicode-bidi: plaintext;
+}
+/* Breadcrumb items keep the page direction, so the separator sits between
+   items on the right side in Arabic rather than following each label. */
+:lang(ar) main .qp-crumbs li {
+  unicode-bidi: normal;
 }

@@ -49,6 +49,18 @@ export function extraChecks(packet) {
     }
   }
 
+  // Content contract: the id carries the series, so a packet cannot be filed
+  // under one series and published under another.
+  if (packet.content_id && !packet.content_id.startsWith(`qp-journal-${packet.series}-`)) {
+    errors.push(`content_id: ${packet.content_id} does not match series "${packet.series}"`);
+  }
+
+  // A packet that cites the Qur'an or hadith cannot claim it needs no review.
+  const cites = (packet.ayah_refs?.length ?? 0) + (packet.hadith_refs?.length ?? 0);
+  if (packet.lifecycle_state === "editorial_review" && cites > 0 && packet.editorial_status === "clear" && !packet.review_reason) {
+    errors.push("lifecycle_state: editorial_review with Qur'an/hadith citations needs a review_reason naming the religious review");
+  }
+
   const seenOrdinals = new Set();
   for (const entry of packet.entries ?? []) {
     if (seenOrdinals.has(entry.ordinal)) {

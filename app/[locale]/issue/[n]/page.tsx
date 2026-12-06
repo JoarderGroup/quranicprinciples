@@ -15,7 +15,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata() {
-  return { title: `Issue 01 · ${principle.name_translit}` };
+  // Prototype issue built from sample records: kept out of search.
+  return { title: `Issue 01 · ${principle.name_translit}`, robots: { index: false, follow: true } };
 }
 
 /** ⭐ ISSUE COVER — board 02 exactly. Full-bleed --ink. */
