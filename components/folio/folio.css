@@ -971,3 +971,11 @@ a.qp-entity-link:hover .qp-entity-title {
 .qp-vocab-facts dd {
   margin: 0;
 }
+
+/* -- Biography timeline (M7) ----------------------------------------- */
+.qp-timeline {
+  display: grid;
+  gap: 18px;
+  border-inline-start: 1px solid var(--gold);
+  padding-inline-start: 20px;
+}
