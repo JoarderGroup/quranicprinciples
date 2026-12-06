@@ -1,6 +1,6 @@
 # Editorial enforcement: who can make a page public
 
-Built in PR #15 after two rounds of independent Codex review. Until reviewer
+Built in PR #15 after three rounds of independent Codex review. Until reviewer
 accounts exist in Supabase, publication is a human-controlled repository
 process. Code: `lib/editorial/publication.ts`, applied in
 `lib/journal/content.ts` (page, listings, sitemap, alternates, language
@@ -15,11 +15,16 @@ switcher all use the same gate).
   `content/editorial/trusted-keys.json`, each **endorsed by the root key**.
   An agent can add or edit entries; an unendorsed or altered entry counts for
   nothing. A public key listed twice counts for neither.
-- With no root configured (previews, local builds, CI), nothing is public.
+- With no root configured (local builds, CI), nothing is public. On Vercel,
+  only `VERCEL_ENV=production` may trust a root: a Preview or Development
+  deployment trusts none even if the variable is set there.
+- A root written into any `.env*` file in the checkout makes the build refuse.
 - `npm run build:test` trusts a synthetic test root
   (`tests/fixtures/editorial/test-root.json`) so Playwright can render the
   article from a record marked TEST FIXTURE. A build that trusts the test
-  root while `VERCEL` or `VERCEL_ENV` is set refuses to build.
+  root while `VERCEL` or `VERCEL_ENV` is set refuses to build (checked against
+  the raw key bytes, so deleting the fixture cannot disable the guard), and
+  hosted builds never read the fixture directories.
 
 ## The rule for a page
 
@@ -35,9 +40,18 @@ switcher all use the same gate).
    the record are those keys' holders. The byline shows those names, from the
    record, never from frontmatter.
 
-Records are strictly validated (types, dates, digests, kinds); malformed or
-non-finite values are rejected before any signature is checked. Revocation is
-dated: records dated on or after a key's `revoked` date stop counting.
+Records are strictly validated (types, real calendar dates, digests, kinds, no
+extra fields); malformed or non-finite values are rejected before any signature
+is checked. A record's chain digest covers its signed fields only, so adding
+the second signature does not break the chain. The chain fails closed: any
+record naming the path that is off the chain, a fork, or a chain record
+without a publisher signature withholds the page.
+
+Revocation is **not** dated (record dates are chosen by the signer). A key
+with `revoked` set in its endorsed entry never counts, and
+`QP_EDITORIAL_REVOKED_KEYS` (key ids or public keys, set in Vercel) revokes
+without touching the repository. Revoking a key withholds every page it
+signed until it is re-signed.
 
 | Attempt | Result | Test (`tests/journal/publication.test.tsx`) |
 |---|---|---|
@@ -47,6 +61,13 @@ dated: records dated on or after a key's `revoked` date stop counting.
 | Key endorsed by another root | ignored | untrusted root |
 | Widen an endorsed key's roles | endorsement fails | editing an endorsed entry |
 | Same key under two ids | counts for neither | registered twice |
+| Two keys with one id | counts for neither | duplicate key ids |
+| One person, two keys | withheld | two keys held by one person |
+| Religious-only child record | withheld | religious reviewer only |
+| Invalid withdrawal | withheld | fails closed |
+| Revoked key (register or env) | withheld | revoked key |
+| Root in a `.env` file | build fails | `.env` file |
+| Root on a preview | trusts nothing | previews |
 | `role: owner`, `religiousReviewDone: true` | ignored | owner role |
 | One person signs both roles | withheld | both roles |
 | Reviewer name not the signer | withheld | names must be holders |
@@ -90,8 +111,20 @@ shown before the passphrase prompt, and re-checked after it.
 - **F-EDIT-3: root key setup.** Nothing can be published on production until
   the founder creates the root key, endorses the signing keys and sets
   `QP_EDITORIAL_ROOT_KEYS` in Vercel Production. Do not set it for Preview.
-- **Residual risks.** Deleting the newest record of a chain (e.g. a
-  withdrawal) is visible as a deletion in review but not detectable by the
-  build; Supabase's append-only `review_events` closes this. Anyone who can
-  change Vercel environment variables can change the trust root. A key on a
-  machine where an agent can also read the passphrase is not protected.
+- **F-EDIT-4: key custody.** Root and signing keys must live where agents
+  do not run (a separate machine or hardware key), and `endorse`/`sign` must
+  run from a checkout the founder has reviewed. A key on a machine where an
+  agent can also read the passphrase is not protected.
+
+### Residual risks (accepted until Supabase, not fixable in a repository)
+
+- Deleting the newest record of a chain (a withdrawal) is visible as a
+  deletion in code review but not detectable by the build. Supabase's
+  append-only `review_events` closes this; until then, withdraw by also
+  setting frontmatter `status: draft` (which the gate always honours) and
+  protect `content/editorial/` with CODEOWNERS + branch protection (F-EDIT-2).
+- Anyone who can change Vercel Production environment variables can change
+  the trust root. Limit Vercel project access to the founder.
+- The page build is the gate; a deployment built from an unreviewed branch
+  cannot publish (no root on previews) but production must deploy only
+  from protected `main`.

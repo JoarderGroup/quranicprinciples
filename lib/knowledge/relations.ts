@@ -56,7 +56,7 @@ export function articleRelations(entry: JournalEntry): Relation[] {
       const to: EntityRef =
         c.kind === "quran"
           ? ayahRange(c.surah, c.from, c.to)
-          : { kind: "hadith", id: c.refs.map((r) => `${r.collection}:${r.number}`).join("+") };
+          : { kind: "hadith", id: c.refs.map((r) => `${r.collection}:${r.number}${r.suffix ?? ""}`).join("+") };
       if (seen.has(refKey(to))) continue;
       seen.add(refKey(to));
       out.push({ from, to, kind: "cites", basis: `${entry.slug}.md citation "${c.label}"` });

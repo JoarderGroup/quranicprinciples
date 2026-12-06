@@ -12,10 +12,10 @@ export type HadithCollection = "bukhari" | "muslim" | "abudawud" | "tirmidhi" | 
 
 export type Citation =
   | { kind: "quran"; surah: number; from: number; to?: number; label: string; url: string }
-  | { kind: "hadith"; refs: { collection: HadithCollection; number: number; name: string }[]; label: string; url?: string };
+  | { kind: "hadith"; refs: { collection: HadithCollection; number: number; suffix?: string; name: string }[]; label: string; url?: string };
 
 export const CITATION = /\*\*\((.+?)\)\*\*/g;
-const QURAN = /^Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?$/;
+const QURAN = /^Qur['’ʼ]?an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?$/;
 const HADITH_PART = /\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})([a-z])?(?![\w])/g;
 
 const COLLECTIONS: Record<string, HadithCollection> = {
@@ -41,6 +41,7 @@ function plain(text: string) {
  */
 export function parseCitation(inner: string, references: { label: string; url: string }[] = []): Citation | null {
   const q = inner.trim().match(QURAN);
+  if (q && q[3] && Number(q[3]) <= Number(q[2])) return null; // a descending or empty range is not a reference
   if (q) {
     const surah = Number(q[1]);
     const from = Number(q[2]);
@@ -51,12 +52,11 @@ export function parseCitation(inner: string, references: { label: string; url: s
   const refs = [...inner.matchAll(HADITH_PART)].map((m) => ({
     collection: COLLECTIONS[m[1]],
     number: Number(m[2]),
+    ...(m[3] ? { suffix: m[3] } : {}),
     name: m[1],
   }));
   if (refs.length === 0) return null;
   const label = plain(inner);
-  // A listed reference is used only when it names exactly the same
-  // collection/number pairs: no. 75 must never borrow the link for no. 758.
   // Exact collection/number/suffix pairs only: no. 75 never borrows the link
   // for no. 758, and 758a never borrows the link for 758b.
   const pairsOf = (text: string) => [...text.matchAll(HADITH_PART)].map((m) => `${COLLECTIONS[m[1]]}:${m[2]}${m[3] ?? ""}`).sort().join("|");
@@ -136,7 +136,8 @@ export function parseBlock(block: string): Block {
     const text = block.replace(/^>\s?/gm, " ").replace(/\s+/g, " ").trim();
     const q = text.match(QURAN_QUOTE);
     const cites = inlineCitations(text);
-    const only = cites.length === 1 && cites[0].kind === "quran" ? cites[0] : null;
+    // Exactly one citation marker in the whole block, and it is the last thing.
+    const only = cites.length === 1 && cites[0].kind === "quran" && [...text.matchAll(CITATION)].length === 1 ? cites[0] : null;
     const quranCites = cites.filter((c) => c.kind === "quran").length;
     // The marker must be the very citation the quotation form names.
     if (q && only && only.kind === "quran" && only.surah === Number(q[1]) && only.from === Number(q[2]) && (only.to ?? undefined) === (q[3] ? Number(q[3]) : undefined)) {

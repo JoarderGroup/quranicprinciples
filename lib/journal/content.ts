@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { eligibility, endorsedKeys, rootKeysFromEnv, type Eligibility, type SignedReview, type TrustedKey } from "@/lib/editorial/publication";
+import { eligibility, endorsedKeys, rawKey, revokedFromEnv, rootKeysFromEnv, type Eligibility, type SignedReview, type TrustedKey } from "@/lib/editorial/publication";
 
 export interface JournalReference {
   label: string;
@@ -232,19 +232,37 @@ function jsonFiles(dir: string) {
  * Production's root is the founder's; test builds set the synthetic test root
  * (package.json build:test). A hosted build that trusts the test root fails.
  */
+/** The synthetic test root, as raw key bytes (base64url). Fixed in code, so
+ * removing or editing the fixture file cannot disable the hosted-build guard. */
+const TEST_ROOT_RAW = "buNT9CH6lxuMXVcit8B0gDZARBI9_x5-7vMgRKp4j3Y";
+
+/** A root must come from the deployment, never from a file in the checkout. */
+function rootFromCheckout() {
+  return fs.readdirSync(ROOT).some(
+    (f) => f.startsWith(".env") && /QP_EDITORIAL_ROOT_KEYS\s*=/.test(fs.readFileSync(path.join(ROOT, f), "utf8")),
+  );
+}
+
 export function editorialRegister(env: Record<string, string | undefined> = process.env) {
+  if (rootFromCheckout()) throw new Error("Refusing to build: QP_EDITORIAL_ROOT_KEYS is set in a .env file in the checkout. It must come from the deployment environment.");
   const roots = rootKeysFromEnv(env);
-  const testRootFile = path.join(TEST_EDITORIAL_DIRECTORY, "test-root.json");
-  const testRoot = fs.existsSync(testRootFile) ? (JSON.parse(fs.readFileSync(testRootFile, "utf8")).publicKey as string) : null;
   const hosted = Boolean(env.VERCEL || env.VERCEL_ENV);
-  if (testRoot && roots.includes(testRoot) && hosted) {
+  // Check what the environment declares, not only what this environment trusts,
+  // so a preview carrying the test root fails loudly instead of quietly.
+  const declared = (env.QP_EDITORIAL_ROOT_KEYS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (hosted && declared.some((r) => rawKey(r) === TEST_ROOT_RAW)) {
     throw new Error("Refusing to build: the synthetic editorial test root is trusted in a hosted build.");
   }
-  const keyFiles = [path.join(EDITORIAL_DIRECTORY, "trusted-keys.json"), path.join(TEST_EDITORIAL_DIRECTORY, "test-keys.json")];
-  const recordDirs = [path.join(EDITORIAL_DIRECTORY, "publication-records"), path.join(TEST_EDITORIAL_DIRECTORY, "publication-records")];
+  const keyFiles = [path.join(EDITORIAL_DIRECTORY, "trusted-keys.json")];
+  const recordDirs = [path.join(EDITORIAL_DIRECTORY, "publication-records")];
+  if (!hosted) {
+    // Fixtures are never even read on Vercel.
+    keyFiles.push(path.join(TEST_EDITORIAL_DIRECTORY, "test-keys.json"));
+    recordDirs.push(path.join(TEST_EDITORIAL_DIRECTORY, "publication-records"));
+  }
   const register = keyFiles.filter((f) => fs.existsSync(f)).flatMap((f) => readJsonArray<TrustedKey>(f));
   const records = recordDirs.flatMap(jsonFiles).flatMap((f) => readJsonArray<unknown>(f));
-  return { keys: endorsedKeys(register, roots), records };
+  return { keys: endorsedKeys(register, roots, revokedFromEnv(env)), records };
 }
 
 export interface JournalFileReport {

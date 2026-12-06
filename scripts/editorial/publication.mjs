@@ -51,7 +51,7 @@ export function keyPayload(k) {
   );
 }
 export function recordDigest(r) {
-  return crypto.createHash("sha256").update(canonical({ payload: signedPayload(r).toString("utf8"), signatures: r.signatures })).digest("hex");
+  return crypto.createHash("sha256").update(signedPayload(r)).digest("hex");
 }
 export function digest(source) {
   return crypto.createHash("sha256").update(source.replace(/\r\n/g, "\n"), "utf8").digest("hex");
@@ -95,8 +95,22 @@ async function passphrase(prompt) {
 
 const home = (p) => (typeof p === "string" && p.startsWith("~/") ? path.join(os.homedir(), p.slice(2)) : p);
 /** Resolves symlinks, so a link cannot place a key inside the checkout. */
+function repoRoot() {
+  let dir = fs.realpathSync(process.cwd());
+  while (!fs.existsSync(path.join(dir, "package.json")) || !fs.existsSync(path.join(dir, "content", "editorial"))) {
+    const up = path.dirname(dir);
+    if (up === dir) return fs.realpathSync(process.cwd());
+    dir = up;
+  }
+  return dir;
+}
 function outsideRepo(p) {
-  const repo = fs.realpathSync(process.cwd());
+  const repo = repoRoot();
+  try {
+    if (fs.lstatSync(p).isSymbolicLink() && !fs.existsSync(p)) throw new Error("Refusing a dangling symlink as a key path");
+  } catch (e) {
+    if (e.message.startsWith("Refusing")) throw e;
+  }
   let real;
   try {
     real = fs.realpathSync(p);
@@ -125,7 +139,8 @@ async function main() {
     if (pass.length < 12) throw new Error("Use a passphrase of at least 12 characters");
     if ((await passphrase("Repeat it: ")) !== pass) throw new Error("Passphrases differ");
     const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
-    fs.writeFileSync(`${out}.key`, privateKey.export({ format: "pem", type: "pkcs8", cipher: "aes-256-cbc", passphrase: pass }), { mode: 0o600 });
+    if (fs.existsSync(`${out}.key`)) throw new Error("A key already exists at that path");
+    fs.writeFileSync(outsideRepo(`${out}.key`), privateKey.export({ format: "pem", type: "pkcs8", cipher: "aes-256-cbc", passphrase: pass }), { mode: 0o600 });
     console.log(publicKey.export({ format: "der", type: "spki" }).toString("base64"));
     console.error(`Encrypted private key written to ${out}.key. The line above is the public key.`);
     return;
@@ -133,6 +148,9 @@ async function main() {
 
   if (cmd === "endorse") {
     const entry = JSON.parse(fs.readFileSync(a.entry, "utf8"));
+    console.error(`About to endorse:\n  keyId  ${entry.keyId}\n  holder ${entry.holder}\n  roles  ${(entry.roles ?? []).join(", ")}\n  key    ${entry.publicKey}`);
+    console.error("Run this only from a reviewed checkout of main: this script will hold your unlocked root key.");
+    if ((await passphrase("Type the holder's name exactly to confirm: ")) !== entry.holder) throw new Error("Not confirmed; nothing was endorsed");
     const rootPriv = await loadKey(a.root);
     const rootPub = crypto.createPublicKey(rootPriv).export({ format: "der", type: "spki" }).toString("base64");
     const k = { keyId: entry.keyId, holder: entry.holder, roles: entry.roles, publicKey: entry.publicKey, revoked: entry.revoked ?? null };
@@ -144,14 +162,17 @@ async function main() {
     const file = a.file;
     if (!file || !fs.existsSync(file)) throw new Error("--file must name an existing file");
     if (!a["key-id"]) throw new Error("--key-id is required");
-    const repoPath = path.relative(process.cwd(), path.resolve(file)).split(path.sep).join("/");
+    const repoPath = path.relative(repoRoot(), fs.realpathSync(file)).split(path.sep).join("/");
     // Read and fix the bytes BEFORE asking for the passphrase, and show them.
     const sha = digest(fs.readFileSync(file, "utf8"));
     const slug = path.basename(file, ".md");
-    const recFile = path.join("content", "editorial", "publication-records", `${slug}.json`);
-    const records = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, "utf8")) : [];
+    const recFile = path.join(repoRoot(), "content", "editorial", "publication-records", `${slug}.json`);
+    const recordsRaw = fs.existsSync(recFile) ? fs.readFileSync(recFile, "utf8") : "[]";
+    const records = JSON.parse(recordsRaw);
     const mine = records.filter((r) => r.path === repoPath);
-    const tip = mine.find((r) => !mine.some((n) => n.previous === recordDigest(r))) ?? null;
+    const leaves = mine.filter((r) => !mine.some((n) => n.previous === recordDigest(r)));
+    if (leaves.length > 1) throw new Error("The record chain for this file has more than one tip; repair it before signing");
+    const tip = leaves[0] ?? null;
     let record;
     if (a.append) {
       if (!tip || tip.path !== repoPath || tip.sha256 !== sha) throw new Error("--append needs a chain tip for this exact path and the file's current bytes");
@@ -173,6 +194,8 @@ async function main() {
     console.error(`Signing ${record.kind} for ${record.path}\n  sha256 ${record.sha256}\n  editor ${record.editorialReview?.by ?? "-"} · religious ${record.religiousReview?.by ?? "-"}`);
     const priv = await loadKey(a.key);
     if (digest(fs.readFileSync(file, "utf8")) !== sha) throw new Error("The file changed while waiting for the passphrase; nothing was signed");
+    const nowRaw = fs.existsSync(recFile) ? fs.readFileSync(recFile, "utf8") : "[]";
+    if (nowRaw !== recordsRaw) throw new Error("The publication records changed while waiting for the passphrase (someone else signed). Run the command again; nothing was signed.");
     const signature = crypto.sign(null, signedPayload(record), priv).toString("base64");
     if (a.append) {
       // The tip's digest changes when it gains a signature; nothing points at it yet.

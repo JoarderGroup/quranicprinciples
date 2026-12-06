@@ -14,7 +14,10 @@ import {
   eligibility,
   endorseKey,
   endorsedKeys,
+  keyPayload as libKeyPayload,
   recordDigest,
+  rootKeysFromEnv,
+  signedPayload,
   signRecord,
   type PublicationRecord,
   type TrustedKey,
@@ -102,14 +105,15 @@ test("editing an endorsed entry (roles, holder) breaks its endorsement", () => {
 });
 
 test("one key registered twice under two ids counts for neither", () => {
-  const twin = { ...publisher.key, keyId: "pub2" };
+  const { endorsement: _e, ...rest } = publisher.key;
+  const twin = endorseKey({ ...rest, keyId: "pub2" }, ROOT, root.privateKey);
   assert.equal(endorsedKeys([publisher.key, twin, scholar.key], [ROOT]).filter((k) => k.publicKey === publisher.key.publicKey).length, 0);
 });
 
 test("supplying an owner role or religiousReviewDone in a record grants nothing", () => {
   const r = gate([signRecord(base({ role: "owner", religiousReviewDone: true } as never), "pub", publisher.privateKey)]);
   assert.equal(r.publishable, false);
-  assert.match(r.reasons.join(" "), /second, different key/);
+  assert.match(r.reasons.join(" "), /religious_reviewer key whose holder is religiousReview.by must sign/);
 });
 
 test("a key id that claims a trusted holder but signs with another key fails", () => {
@@ -126,7 +130,8 @@ test("one person holding both roles cannot satisfy both signatures", () => {
 
 test("reviewer names must be the holders of the keys that signed", () => {
   const r = gate([fullySigned({ religiousReview: { by: "Someone Else", date: "2026-12-05" } })]);
-  assert.match(r.reasons.join(" "), /religiousReview.by must be the holder/);
+  assert.equal(r.publishable, false);
+  assert.match(r.reasons.join(" "), /holder is religiousReview.by/);
 });
 
 test("moving a file into published/ without its own record withholds it", () => {
@@ -185,27 +190,80 @@ test("a signed correction after a withdrawal restores the page, with full histor
   assert.equal(r.history.length, 3);
 });
 
-test("revocation is dated: records signed on or after it stop counting", () => {
-  const revoked = endorsedKeys(
-    [endorseKey({ ...publisher.key, revoked: "2026-12-05" }, ROOT, root.privateKey), scholar.key].map((k) => {
-      const { endorsement: _e, ...rest } = k;
-      return k.keyId === "pub" ? k : endorseKey(rest, ROOT, root.privateKey);
-    }),
-    [ROOT],
-  );
-  assert.equal(gate([fullySigned()], SOURCE, PATH, "published", revoked).publishable, false);
+test("a revoked key never counts, whether marked in the register or in the deployment environment", () => {
+  const { endorsement: _e, ...rest } = publisher.key;
+  const marked = endorsedKeys([endorseKey({ ...rest, revoked: "2026-12-05" }, ROOT, root.privateKey), scholar.key], [ROOT]);
+  assert.equal(gate([fullySigned()], SOURCE, PATH, "published", marked).publishable, false);
   const older = fullySigned({ date: "2026-12-04", editorialReview: { by: "Editor Name", date: "2026-12-04" } });
-  assert.equal(gate([older], SOURCE, PATH, "published", revoked).publishable, true);
+  assert.equal(gate([older], SOURCE, PATH, "published", marked).publishable, false, "revocation is not date-scoped: dates are signer-chosen");
+  for (const id of [publisher.key.publicKey, "pub"]) {
+    const envRevoked = endorsedKeys(register, [ROOT], [id]);
+    assert.equal(gate([fullySigned()], SOURCE, PATH, "published", envRevoked).publishable, false);
+  }
 });
 
 test("the signing script and the site agree on every signed byte", () => {
   const rec = base();
   assert.equal(scriptDigest(SOURCE), contentDigest(SOURCE));
-  assert.deepEqual(scriptKeyPayload(publisher.key), scriptKeyPayload(publisher.key));
+  assert.deepEqual(scriptKeyPayload(publisher.key), libKeyPayload(publisher.key));
+  assert.deepEqual(scriptPayload(rec), signedPayload(rec as PublicationRecord));
   const sig = crypto.sign(null, scriptPayload(rec), publisher.privateKey).toString("base64");
   const signed = signRecord({ ...rec, signatures: [{ keyId: "pub", signature: sig }] }, "rel", scholar.privateKey);
   assert.equal(gate([signed]).publishable, true);
   assert.equal(scriptRecordDigest(signed), recordDigest(signed));
+});
+
+test("appending a signature does not change a record's chain digest; signature order is irrelevant", () => {
+  const one = signRecord(base(), "pub", publisher.privateKey);
+  const two = signRecord(one, "rel", scholar.privateKey);
+  assert.equal(recordDigest(one), recordDigest(two));
+  const reversed = { ...two, signatures: [...two.signatures].reverse() };
+  assert.equal(gate([reversed]).publishable, true);
+});
+
+test("a withdrawal that fails validation still withholds: the chain fails closed", () => {
+  const first = fullySigned();
+  const badWithdraw = { ...after(first, { kind: "withdraw", date: "2026-12-06", religiousReview: null, editorialReview: { by: "Editor Name", date: "2026-12-06" } }), signatures: [] };
+  assert.equal(gate([first, badWithdraw]).publishable, false);
+});
+
+test("a child record signed only by the religious reviewer withholds the page", () => {
+  const first = fullySigned();
+  const child = signRecord(base({ previous: recordDigest(first), kind: "correction", summary: "rel only" }), "rel", scholar.privateKey);
+  assert.equal(gate([first, child]).publishable, false);
+});
+
+test("two keys held by one person cannot sign as two people", () => {
+  const twin = person("rel2", "editor  NAME", ["religious_reviewer"]);
+  const k = endorsedKeys([publisher.key, twin.key], [ROOT]);
+  const rec = signRecord(
+    signRecord(base({ religiousReview: { by: "editor  NAME", date: "2026-12-05" } }), "pub", publisher.privateKey),
+    "rel2",
+    twin.privateKey,
+  );
+  assert.equal(gate([rec], SOURCE, PATH, "published", k).publishable, false);
+});
+
+test("duplicate key ids among endorsed keys count for neither", () => {
+  const impostor = person("pub", "Other Person", ["publisher"]);
+  const k = endorsedKeys([publisher.key, impostor.key, scholar.key], [ROOT]);
+  assert.equal(k.some((x) => x.keyId === "pub"), false);
+});
+
+test("previews and development deployments trust no root", () => {
+  assert.deepEqual(rootKeysFromEnv({ QP_EDITORIAL_ROOT_KEYS: ROOT, VERCEL: "1", VERCEL_ENV: "preview" }), []);
+  assert.deepEqual(rootKeysFromEnv({ QP_EDITORIAL_ROOT_KEYS: ROOT, VERCEL_ENV: "development" }), []);
+  assert.deepEqual(rootKeysFromEnv({ QP_EDITORIAL_ROOT_KEYS: ROOT, VERCEL: "1", VERCEL_ENV: "production" }), [ROOT]);
+});
+
+test("a root set in a .env file in the checkout makes the build refuse", () => {
+  const f = ".env.qp-test-root";
+  fs.writeFileSync(f, `QP_EDITORIAL_ROOT_KEYS=${ROOT}\n`);
+  try {
+    assert.throws(() => editorialRegister({}), /\.env file/);
+  } finally {
+    fs.unlinkSync(f);
+  }
 });
 
 test("without a root in the environment, nothing in the repository is public", () => {

@@ -40,7 +40,9 @@ export interface TrustedKey {
   roles: EditorialRole[];
   /** base64 of the SPKI DER encoding of an Ed25519 public key. */
   publicKey: string;
-  /** ISO date from which records signed by this key no longer count. */
+  /** Set (any date) when a key is retired: none of its signatures count. The
+   * environment list QP_EDITORIAL_REVOKED_KEYS also revokes, and cannot be
+   * rolled back by editing the repository. */
   revoked?: string | null;
   /** Root signature over the fields above (see keyPayload). */
   endorsement?: { rootKey: string; signature: string } | null;
@@ -117,12 +119,13 @@ export function keyPayload(k: Pick<TrustedKey, "keyId" | "holder" | "roles" | "p
   );
 }
 
-/** Digest of a whole signed record, used to chain the next one. */
-export function recordDigest(r: PublicationRecord) {
-  return crypto
-    .createHash("sha256")
-    .update(canonical({ payload: signedPayload(r).toString("utf8"), signatures: r.signatures }))
-    .digest("hex");
+/**
+ * Digest of a record's signed payload, used to chain the next one. Signatures
+ * are not part of it, so a second signer can sign a record without breaking
+ * the link from its successor.
+ */
+export function recordDigest(r: Pick<PublicationRecord, (typeof SIGNED_FIELDS)[number]>) {
+  return crypto.createHash("sha256").update(signedPayload(r)).digest("hex");
 }
 
 export function contentDigest(source: string) {
@@ -131,7 +134,9 @@ export function contentDigest(source: string) {
 
 /* -- Validation --------------------------------------------------------- */
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = { test: (v: string) => DATE_SHAPE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v) };
+const onlyKeys = (o: object, allowed: string[]) => Object.keys(o).every((k) => allowed.includes(k));
 const HEX64 = /^[0-9a-f]{64}$/;
 const isName = (v: unknown): v is string => typeof v === "string" && v.trim().length > 1 && v.length < 120;
 
@@ -139,7 +144,7 @@ function validReview(n: unknown, required: boolean): n is ReviewNote | null {
   if (n === null) return !required;
   if (!n || typeof n !== "object") return false;
   const r = n as Record<string, unknown>;
-  return isName(r.by) && typeof r.date === "string" && DATE.test(r.date) && (r.scope === undefined || typeof r.scope === "string");
+  return onlyKeys(r, ["by", "date", "scope"]) && isName(r.by) && typeof r.date === "string" && DATE.test(r.date) && (r.scope === undefined || typeof r.scope === "string");
 }
 
 export function validRecord(r: unknown): r is PublicationRecord {
@@ -162,6 +167,7 @@ export function validRecord(r: unknown): r is PublicationRecord {
       (s) =>
         s &&
         typeof s === "object" &&
+        onlyKeys(s, ["keyId", "signature"]) &&
         typeof (s as { keyId?: unknown }).keyId === "string" &&
         typeof (s as { signature?: unknown }).signature === "string",
     )
@@ -187,13 +193,14 @@ function verify(payload: Buffer, b64Key: string, sig: string) {
 }
 
 /**
- * Keys from the register that a root key has endorsed. Duplicate public
- * keys are dropped entirely, so one key cannot count twice under two ids.
+ * Keys from the register that a root key has endorsed. Endorsement is checked
+ * first; then any public key or key id that appears more than once among the
+ * endorsed keys is dropped entirely, so it cannot count twice and a rotation
+ * cannot be ambiguous. Keys listed in `revoked` (from the environment, so a
+ * revocation cannot be rolled back by editing the repository) never count.
  */
-export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly string[]): TrustedKey[] {
-  const counts = new Map<string, number>();
-  for (const k of register) counts.set(k?.publicKey, (counts.get(k?.publicKey) ?? 0) + 1);
-  return register.filter(
+export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly string[], revoked: readonly string[] = []): TrustedKey[] {
+  const endorsed = register.filter(
     (k) =>
       !!k &&
       typeof k.keyId === "string" &&
@@ -201,13 +208,22 @@ export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly
       isName(k.holder) &&
       Array.isArray(k.roles) &&
       k.roles.every((r) => ROLES.includes(r)) &&
-      (k.revoked == null || (typeof k.revoked === "string" && DATE.test(k.revoked))) &&
-      counts.get(k.publicKey) === 1 &&
+      !k.revoked &&
+      !revoked.includes(k.publicKey) &&
+      !revoked.includes(k.keyId) &&
       !!k.endorsement &&
       rootKeys.includes(k.endorsement.rootKey) &&
       !rootKeys.includes(k.publicKey) &&
       verify(keyPayload(k), k.endorsement.rootKey, k.endorsement.signature),
   );
+  const count = (f: (k: TrustedKey) => string) => {
+    const m = new Map<string, number>();
+    for (const k of endorsed) m.set(f(k), (m.get(f(k)) ?? 0) + 1);
+    return m;
+  };
+  const byKey = count((k) => k.publicKey);
+  const byId = count((k) => k.keyId);
+  return endorsed.filter((k) => byKey.get(k.publicKey) === 1 && byId.get(k.keyId) === 1);
 }
 
 /** Distinct keys whose signatures on this record verify (revocation by date). */
@@ -217,7 +233,6 @@ export function signersOf(record: PublicationRecord, keys: readonly TrustedKey[]
   for (const sig of record.signatures) {
     const key = keys.find((k) => k.keyId === sig.keyId);
     if (!key || out.includes(key)) continue;
-    if (key.revoked && !(record.date < key.revoked)) continue;
     if (verify(payload, key.publicKey, sig.signature)) out.push(key);
   }
   return out;
@@ -235,18 +250,32 @@ export interface GateInput {
   religiousReviewRequired: boolean;
 }
 
-/** The verified chain for one path: genesis (previous=null) to tip. */
+/**
+ * The verified chain for one path: genesis (previous=null) to tip. Fails
+ * closed: any record naming this path that is malformed, not signed by a
+ * trusted publisher, or not on the single chain makes the whole file
+ * withheld (`broken`), so a damaged withdrawal can never revive an earlier
+ * approval.
+ */
 export function chainFor(path: string, records: readonly unknown[], keys: readonly TrustedKey[]) {
-  const mine = records.filter(validRecord).filter((r) => r.path === path && signersOf(r, keys).length > 0);
+  const named = records.filter((r) => !!r && typeof r === "object" && (r as { path?: unknown }).path === path);
+  const valid = named.filter(validRecord);
+  const signed = valid.filter((r) => signersOf(r, keys).some((k) => k.roles.includes("publisher")));
   const chain: PublicationRecord[] = [];
   let prev: string | null = null;
+  let forked = false;
   for (;;) {
-    const next = mine.filter((r) => r.previous === prev);
-    if (next.length !== 1) return { chain, forked: next.length > 1, ignored: mine.length - chain.length };
+    const next = signed.filter((r) => r.previous === prev);
+    if (next.length > 1) forked = true;
+    if (next.length !== 1) break;
     chain.push(next[0]);
     prev = recordDigest(next[0]);
   }
+  const broken = named.length - chain.length;
+  return { chain, forked, broken };
 }
+
+const normalizeHolder = (h: string) => h.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 
 export function eligibility(input: GateInput): Eligibility {
   const digest = contentDigest(input.source);
@@ -254,9 +283,9 @@ export function eligibility(input: GateInput): Eligibility {
   if (input.status !== "published") reasons.push(`frontmatter status is "${input.status ?? "draft"}", not "published"`);
   if (input.keys.length === 0) reasons.push("no endorsed signing keys: this build has no editorial trust root (QP_EDITORIAL_ROOT_KEYS)");
 
-  const { chain, forked, ignored } = chainFor(input.path, input.records, input.keys);
+  const { chain, forked, broken } = chainFor(input.path, input.records, input.keys);
   if (forked) reasons.push("the record chain for this file forks (two records claim the same predecessor)");
-  if (ignored > 0) reasons.push(`${ignored} signed record(s) for this file are not on the chain and were ignored`);
+  if (broken > 0) reasons.push(`${broken} record(s) for this file are malformed, not signed by a trusted publisher, or off the chain: the file is withheld until a human repairs the records`);
 
   const tip = chain[chain.length - 1];
   if (!tip) {
@@ -267,17 +296,16 @@ export function eligibility(input: GateInput): Eligibility {
   if (tip.sha256 !== digest) reasons.push("the file changed after the last signed record (approval is stale until a human signs this revision)");
 
   const signers = signersOf(tip, input.keys);
-  const publisher = signers.find((k) => k.roles.includes("publisher"));
-  if (!publisher) reasons.push("the latest record is not signed by a key with the publisher role");
-  else if (tip.editorialReview?.by !== publisher.holder) {
-    reasons.push("editorialReview.by must be the holder of the publisher key that signed");
-  }
+  // Match each role to the signer the record names, so the order of
+  // signatures does not matter and the byline is the person who signed.
+  const publisher = signers.find((k) => k.roles.includes("publisher") && k.holder === tip.editorialReview?.by);
+  if (!publisher) reasons.push("the record must be signed by a publisher key whose holder is editorialReview.by");
   let religious: TrustedKey | undefined;
   if (input.religiousReviewRequired) {
-    religious = signers.find((k) => k.roles.includes("religious_reviewer") && k !== publisher);
-    if (!religious) reasons.push("religious review is required: a second, different key with the religious_reviewer role must sign");
-    else if (tip.religiousReview?.by !== religious.holder) {
-      reasons.push("religiousReview.by must be the holder of the religious_reviewer key that signed");
+    religious = signers.find((k) => k.roles.includes("religious_reviewer") && k.holder === tip.religiousReview?.by);
+    if (!religious) reasons.push("religious review is required: a religious_reviewer key whose holder is religiousReview.by must sign");
+    else if (publisher && normalizeHolder(religious.holder) === normalizeHolder(publisher.holder)) {
+      reasons.push("the religious reviewer must be a different person from the publisher");
     }
   }
   const publishable = reasons.length === 0;
@@ -304,10 +332,28 @@ export function endorseKey(k: Omit<TrustedKey, "endorsement">, rootPublicKey: st
   return { ...k, endorsement: { rootKey: rootPublicKey, signature: crypto.sign(null, keyPayload(k), rootPrivate).toString("base64") } };
 }
 
-/** Root keys from the environment. Comma-separated base64 SPKI. */
+/**
+ * Root keys from the environment. Comma-separated base64 SPKI.
+ * On Vercel, only the Production environment may trust a root: previews and
+ * development deployments publish nothing, whatever their environment holds.
+ */
 export function rootKeysFromEnv(env: Record<string, string | undefined> = process.env) {
+  if ((env.VERCEL || env.VERCEL_ENV) && env.VERCEL_ENV !== "production") return [];
   return (env.QP_EDITORIAL_ROOT_KEYS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+export function revokedFromEnv(env: Record<string, string | undefined> = process.env) {
+  return (env.QP_EDITORIAL_REVOKED_KEYS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Raw 32-byte Ed25519 key, so encodings of the same key compare equal. */
+export function rawKey(b64: string) {
+  const k = publicKeyOf(b64);
+  return k ? k.export({ format: "jwk" }).x ?? null : null;
 }
