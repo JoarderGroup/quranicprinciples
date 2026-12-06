@@ -28,5 +28,5 @@ for (const k of keys) {
   record.signatures.push({ keyId: k.keyId, signature: crypto.sign(null, signedPayload(record), pk).toString("base64") });
 }
 fs.mkdirSync(`${D}/publication-records`, { recursive: true });
-fs.writeFileSync(`${D}/publication-records/tahajjud.test.json`, `${JSON.stringify([record], null, 2)}\n`);
+fs.writeFileSync(`${D}/publication-records/the-hour-when-the-sky-descends.test.json`, `${JSON.stringify([record], null, 2)}\n`);
 console.log("signed test record", record.sha256.slice(0, 12));

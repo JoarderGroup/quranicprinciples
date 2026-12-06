@@ -194,6 +194,15 @@ async function main() {
     console.error(`Signing ${record.kind} for ${record.path}\n  sha256 ${record.sha256}\n  editor ${record.editorialReview?.by ?? "-"} · religious ${record.religiousReview?.by ?? "-"}`);
     const priv = await loadKey(a.key);
     if (digest(fs.readFileSync(file, "utf8")) !== sha) throw new Error("The file changed while waiting for the passphrase; nothing was signed");
+    // One signer at a time: an exclusive lock file around check-and-write.
+    fs.mkdirSync(path.dirname(recFile), { recursive: true });
+    let lock;
+    try {
+      lock = fs.openSync(`${recFile}.lock`, "wx");
+    } catch {
+      throw new Error(`Another signing is in progress (${recFile}.lock exists). If it is stale, delete it and run again; nothing was signed.`);
+    }
+    process.on("exit", () => { try { fs.closeSync(lock); fs.unlinkSync(`${recFile}.lock`); } catch {} });
     const nowRaw = fs.existsSync(recFile) ? fs.readFileSync(recFile, "utf8") : "[]";
     if (nowRaw !== recordsRaw) throw new Error("The publication records changed while waiting for the passphrase (someone else signed). Run the command again; nothing was signed.");
     const signature = crypto.sign(null, signedPayload(record), priv).toString("base64");

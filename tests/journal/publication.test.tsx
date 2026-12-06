@@ -113,7 +113,7 @@ test("one key registered twice under two ids counts for neither", () => {
 test("supplying an owner role or religiousReviewDone in a record grants nothing", () => {
   const r = gate([signRecord(base({ role: "owner", religiousReviewDone: true } as never), "pub", publisher.privateKey)]);
   assert.equal(r.publishable, false);
-  assert.match(r.reasons.join(" "), /religious_reviewer key whose holder is religiousReview.by must sign/);
+  assert.match(r.reasons.join(" "), /malformed/);
 });
 
 test("a key id that claims a trusted holder but signs with another key fails", () => {
@@ -227,6 +227,46 @@ test("a withdrawal that fails validation still withholds: the chain fails closed
   assert.equal(gate([first, badWithdraw]).publishable, false);
 });
 
+test("a damaged or re-pathed record in the file's own ledger withholds it", () => {
+  const first = fullySigned();
+  const withdraw = after(first, { kind: "withdraw", date: "2026-12-06", religiousReview: null, editorialReview: { by: "Editor Name", date: "2026-12-06" } });
+  const damaged = { ...withdraw, path: undefined };
+  const moved = { ...withdraw, path: "content/journal/published/other.md" };
+  for (const bad of [damaged, moved, { junk: true }]) {
+    const r = eligibility({ path: PATH, source: SOURCE, status: "published", records: [first, bad], ledger: [first, bad], keys, religiousReviewRequired: true });
+    assert.equal(r.publishable, false);
+  }
+});
+
+test("revoking a publisher does not strand history: a new publisher signs a correction on the chain", () => {
+  const first = fullySigned();
+  const { endorsement: _e, ...rest } = publisher.key;
+  const next = person("pub-new", "New Editor", ["publisher"]);
+  const k = endorsedKeys([endorseKey({ ...rest, revoked: "2026-12-06" }, ROOT, root.privateKey), scholar.key, next.key], [ROOT]);
+  assert.equal(gate([first], SOURCE, PATH, "published", k).publishable, false, "what the revoked key signed last is withheld");
+  const correction = signRecord(
+    signRecord(base({ previous: recordDigest(first), kind: "correction", date: "2026-12-07", editorialReview: { by: "New Editor", date: "2026-12-07" } }), "pub-new", next.privateKey),
+    "rel",
+    scholar.privateKey,
+  );
+  const r = gate([first, correction], SOURCE, PATH, "published", k);
+  assert.equal(r.publishable, true);
+  assert.equal(r.history.length, 2);
+});
+
+test("unknown top-level fields make a record malformed", () => {
+  assert.equal(gate([{ ...fullySigned(), extra: 1 }]).publishable, false);
+});
+
+test("two encodings of the same public key count as one key, so neither counts", () => {
+  const { endorsement: _e, ...rest } = publisher.key;
+  // Same DER bytes, different base64 text (a line break the decoder ignores).
+  const respelled = publisher.key.publicKey.slice(0, 20) + "\n" + publisher.key.publicKey.slice(20);
+  const alt = endorseKey({ ...rest, keyId: "pub-alt", publicKey: respelled }, ROOT, root.privateKey);
+  const k = endorsedKeys([publisher.key, alt, scholar.key], [ROOT]);
+  assert.equal(k.some((x) => x.keyId === "pub" || x.keyId === "pub-alt"), false);
+});
+
 test("a child record signed only by the religious reviewer withholds the page", () => {
   const first = fullySigned();
   const child = signRecord(base({ previous: recordDigest(first), kind: "correction", summary: "rel only" }), "rel", scholar.privateKey);
@@ -322,8 +362,9 @@ test("a hadith note links only to the exact collection and number", () => {
   assert.equal(exact?.kind === "hadith" && exact.url, "https://sunnah.com/muslim:758");
 });
 
-test("a curly apostrophe or a spaced citation cannot slip a quotation through", () => {
-  assert.equal(parseBlock(`> "Synthetic quotation." **(Qur’an 17:79)**`).kind, "held-quote");
+test("a curly apostrophe is the same citation; a spaced one cannot slip a quotation through", () => {
+  assert.equal(parseBlock(`> "Synthetic quotation." **(Qur’an 17:79)**`).kind, parseBlock(`> "Synthetic quotation." **(Qur'an 17:79)**`).kind);
+  assert.notEqual(parseBlock(`> "Synthetic quotation." **(Qur’an 17:79)**`).kind, "quote");
   assert.equal(parseBlock(`> "Synthetic quotation." **( Qur'an 17:79)**`).kind, "held-quote");
 });
 

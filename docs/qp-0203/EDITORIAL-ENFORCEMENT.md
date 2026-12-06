@@ -1,6 +1,6 @@
 # Editorial enforcement: who can make a page public
 
-Built in PR #15 after three rounds of independent Codex review. Until reviewer
+Built in PR #15 after four rounds of independent Codex review. Until reviewer
 accounts exist in Supabase, publication is a human-controlled repository
 process. Code: `lib/editorial/publication.ts`, applied in
 `lib/journal/content.ts` (page, listings, sitemap, alternates, language
@@ -44,14 +44,22 @@ Records are strictly validated (types, real calendar dates, digests, kinds, no
 extra fields); malformed or non-finite values are rejected before any signature
 is checked. A record's chain digest covers its signed fields only, so adding
 the second signature does not break the chain. The chain fails closed: any
-record naming the path that is off the chain, a fork, or a chain record
-without a publisher signature withholds the page.
+record naming the path that is off the chain, a fork, or any record in the
+file's own ledger (`publication-records/<file>.json`) that is malformed or
+names another path withholds the page. Only the tip needs two trusted
+signatures; ancestors are pinned by the digest their successor signed.
 
 Revocation is **not** dated (record dates are chosen by the signer). A key
 with `revoked` set in its endorsed entry never counts, and
 `QP_EDITORIAL_REVOKED_KEYS` (key ids or public keys, set in Vercel) revokes
 without touching the repository. Revoking a key withholds every page it
-signed until it is re-signed.
+signed last; a new publisher recovers it by signing a correction on top of
+the existing chain (history and withdrawals are kept).
+
+Two keys held by one person are refused only when the holder names match
+(after normalisation). The root key holder must not endorse two keys for one
+person under different names: that is a custody rule, not something code can
+check (F-EDIT-4).
 
 | Attempt | Result | Test (`tests/journal/publication.test.tsx`) |
 |---|---|---|
@@ -68,6 +76,9 @@ signed until it is re-signed.
 | Revoked key (register or env) | withheld | revoked key |
 | Root in a `.env` file | build fails | `.env` file |
 | Root on a preview | trusts nothing | previews |
+| Damage or re-path a ledger record | withheld | ledger |
+| Unknown record fields | malformed, withheld | unknown fields |
+| Same key, another encoding | counts for neither | two encodings |
 | `role: owner`, `religiousReviewDone: true` | ignored | owner role |
 | One person signs both roles | withheld | both roles |
 | Reviewer name not the signer | withheld | names must be holders |
@@ -90,7 +101,8 @@ node scripts/editorial/publication.mjs sign --file <same file> --key <reviewer k
 npm run editorial:status
 ```
 
-Passphrases are typed at a terminal; piped input is refused. Keys are refused
+Passphrases are typed at a terminal; piped input is refused. Signing takes
+an exclusive lock on the ledger and aborts if the ledger changed meanwhile. Keys are refused
 inside the repository (symlinks resolved). The file is read and its digest
 shown before the passphrase prompt, and re-checked after it.
 

@@ -261,8 +261,9 @@ export function editorialRegister(env: Record<string, string | undefined> = proc
     recordDirs.push(path.join(TEST_EDITORIAL_DIRECTORY, "publication-records"));
   }
   const register = keyFiles.filter((f) => fs.existsSync(f)).flatMap((f) => readJsonArray<TrustedKey>(f));
-  const records = recordDirs.flatMap(jsonFiles).flatMap((f) => readJsonArray<unknown>(f));
-  return { keys: endorsedKeys(register, roots, revokedFromEnv(env)), records };
+  const ledgers = recordDirs.flatMap(jsonFiles).map((f) => ({ name: path.basename(f, ".json").replace(/\.test$/, ""), records: readJsonArray<unknown>(f) }));
+  const records = ledgers.flatMap((l) => l.records);
+  return { keys: endorsedKeys(register, roots, revokedFromEnv(env)), records, ledgers };
 }
 
 export interface JournalFileReport {
@@ -273,7 +274,7 @@ export interface JournalFileReport {
 }
 
 function readJournal() {
-  const { keys, records } = editorialRegister();
+  const { keys, records, ledgers } = editorialRegister();
   return journalFiles().map((fileName) => {
     const source = fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8");
     const repoPath = `content/journal/published/${fileName}`;
@@ -283,6 +284,7 @@ function readJournal() {
       source,
       status: metadata.status,
       records,
+      ledger: ledgers.filter((l) => l.name === path.basename(fileName, ".md")).flatMap((l) => l.records),
       keys,
       religiousReviewRequired: true,
     });

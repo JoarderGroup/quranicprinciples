@@ -77,11 +77,20 @@ test("content contract: a spaced or curly-apostrophe Qur'an citation is still re
 test("content contract: a descending Qur'an range is rejected, not silently skipped", () => {
   const p = clone();
   p.entries[0].body_md += "\n\nA synthetic sentence. **(Qur'an 2:286-280)**";
-  assert.match(validatePacket(p).errors.join("\n"), /descending range/);
+  assert.match(validatePacket(p).errors.join("\n"), /descending or empty range/);
 });
 
 test("content contract: a hadith named inside a link label is a source, not a citation", () => {
   const p = clone();
   p.entries[0].body_md += "\n\n[*Sahih Muslim*, no. 75 — synthetic label](https://example.org)";
   assert.doesNotMatch(validatePacket(p).errors.join("\n"), /muslim no. 75/);
+});
+
+test("content contract: an equal-endpoint range and a hadith letter suffix are checked exactly", () => {
+  const p = clone();
+  p.entries[0].body_md += "\n\nA synthetic sentence. **(Qur'an 2:286-286)**";
+  assert.match(validatePacket(p).errors.join("\n"), /descending or empty range/);
+  const h = clone();
+  h.entries[0].body_md += "\n\nA synthetic sentence. **(*Sahih Muslim*, no. 758b)**";
+  assert.match(validatePacket(h).errors.join("\n"), /muslim no. 758b/);
 });

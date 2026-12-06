@@ -112,7 +112,7 @@ export function inlineCitations(text: string, references: { label: string; url: 
 }
 
 /** A Qur'anic quotation: text, then exactly one Qur'an citation at the very end. */
-export const QURAN_QUOTE = /\*\*\(Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*$/;
+export const QURAN_QUOTE = /\*\*\(Qur['’ʼ]?an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*$/;
 const MENTIONS_QURAN = /Qur['’ʼ]?[aā]n\W{0,3}\d{1,3}\s*:\s*\d{1,3}/i;
 
 export type Block =

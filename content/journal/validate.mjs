@@ -67,11 +67,12 @@ export function extraChecks(packet) {
     surah: Number(m[1]),
     from: Number(m[2]),
     to: Number(m[3] ?? m[2]),
+    range: m[3] !== undefined,
   }));
   const HADITH = { "Sahih al-Bukhari": "bukhari", "Sahih Muslim": "muslim", "Sunan Abi Dawud": "abudawud", "Sunan Abu Dawud": "abudawud", "Jami` at-Tirmidhi": "tirmidhi", "Jami at-Tirmidhi": "tirmidhi", "Sunan an-Nasa'i": "nasai", "Sunan Ibn Majah": "ibnmajah" };
   // Link labels (e.g. a "## References" list) name sources; they are not citations.
   const prose = bodies.replace(/\[[^\]]*\]\([^)]*\)/g, "");
-  const bodyHadith = [...prose.matchAll(/\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})/g)].map((m) => ({ collection: HADITH[m[1]], number: Number(m[2]) }));
+  const bodyHadith = [...prose.matchAll(/\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})([a-z])?(?![\w])/g)].map((m) => ({ collection: HADITH[m[1]], number: Number(m[2]), id: `${m[2]}${m[3] ?? ""}` }));
   const cites = (packet.ayah_refs?.length ?? 0) + (packet.hadith_refs?.length ?? 0) + bodyAyat.length + bodyHadith.length;
   if (cites > 0 && packet.editorial_status === "clear" && !packet.review_reason) {
     errors.push("editorial_status: clear is not allowed for a packet that cites the Qur'an or hadith without a review_reason naming the religious review");
@@ -80,8 +81,8 @@ export function extraChecks(packet) {
   // Every citation in the body must be in the structured references, so the
   // reviewer checks the same list the reader sees.
   for (const a of bodyAyat) {
-    if (a.to < a.from) {
-      errors.push(`body: Qur'an ${a.surah}:${a.from}–${a.to} is a descending range`);
+    if (a.range && a.to <= a.from) {
+      errors.push(`body: Qur'an ${a.surah}:${a.from}–${a.to} is a descending or empty range`);
       continue;
     }
     for (let ayah = a.from; ayah <= a.to; ayah++) {
@@ -91,8 +92,8 @@ export function extraChecks(packet) {
     }
   }
   for (const h of bodyHadith) {
-    if (!(packet.hadith_refs ?? []).some((r) => r.collection === h.collection && Number(r.number) === h.number)) {
-      errors.push(`hadith_refs: body cites ${h.collection} no. ${h.number} but hadith_refs does not list it`);
+    if (!(packet.hadith_refs ?? []).some((r) => r.collection === h.collection && String(r.number) === h.id)) {
+      errors.push(`hadith_refs: body cites ${h.collection} no. ${h.id} but hadith_refs does not list it`);
     }
   }
 

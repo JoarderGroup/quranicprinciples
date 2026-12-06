@@ -147,10 +147,13 @@ function validReview(n: unknown, required: boolean): n is ReviewNote | null {
   return onlyKeys(r, ["by", "date", "scope"]) && isName(r.by) && typeof r.date === "string" && DATE.test(r.date) && (r.scope === undefined || typeof r.scope === "string");
 }
 
+const RECORD_FIELDS = ["kind", "path", "sha256", "date", "summary", "editorialReview", "religiousReview", "previous", "signatures"];
+
 export function validRecord(r: unknown): r is PublicationRecord {
-  if (!r || typeof r !== "object") return false;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return false;
   const x = r as Record<string, unknown>;
   return (
+    onlyKeys(x, RECORD_FIELDS) &&
     (x.kind === "publish" || x.kind === "correction" || x.kind === "withdraw") &&
     typeof x.path === "string" &&
     /^content\/[a-z0-9/_-]+\.md$/.test(x.path) &&
@@ -211,6 +214,7 @@ export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly
       !k.revoked &&
       !revoked.includes(k.publicKey) &&
       !revoked.includes(k.keyId) &&
+      !revoked.some((r) => rawKey(r) !== null && rawKey(r) === rawKey(k.publicKey)) &&
       !!k.endorsement &&
       rootKeys.includes(k.endorsement.rootKey) &&
       !rootKeys.includes(k.publicKey) &&
@@ -221,9 +225,10 @@ export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly
     for (const k of endorsed) m.set(f(k), (m.get(f(k)) ?? 0) + 1);
     return m;
   };
-  const byKey = count((k) => k.publicKey);
+  // Compare raw key bytes, so two encodings of one key are one key.
+  const byKey = count((k) => rawKey(k.publicKey) ?? k.publicKey);
   const byId = count((k) => k.keyId);
-  return endorsed.filter((k) => byKey.get(k.publicKey) === 1 && byId.get(k.keyId) === 1);
+  return endorsed.filter((k) => byKey.get(rawKey(k.publicKey) ?? k.publicKey) === 1 && byId.get(k.keyId) === 1);
 }
 
 /** Distinct keys whose signatures on this record verify (revocation by date). */
@@ -245,27 +250,36 @@ export interface GateInput {
   source: string;
   status: string | undefined;
   records: readonly unknown[];
+  /**
+   * The records in this file's own ledger (publication-records/<file>.json).
+   * Every one must be a valid record for this exact path: a damaged or
+   * re-pathed record in the ledger withholds the file instead of vanishing.
+   */
+  ledger?: readonly unknown[];
   /** Endorsed keys only (endorsedKeys). */
   keys: readonly TrustedKey[];
   religiousReviewRequired: boolean;
 }
 
 /**
- * The verified chain for one path: genesis (previous=null) to tip. Fails
- * closed: any record naming this path that is malformed, not signed by a
- * trusted publisher, or not on the single chain makes the whole file
+ * The chain for one path: genesis (previous=null) to tip, linked by the
+ * digest of each record's signed fields. Fails closed: any record naming this
+ * path that is malformed or not on the single chain makes the whole file
  * withheld (`broken`), so a damaged withdrawal can never revive an earlier
- * approval.
+ * approval. Ancestors need no currently trusted signature: each is pinned by
+ * the digest its successor signed, and only the tip must carry two trusted
+ * signatures. So revoking a key withholds what it signed last, and a new
+ * publisher recovers by signing a correction on top of the existing chain.
  */
 export function chainFor(path: string, records: readonly unknown[], keys: readonly TrustedKey[]) {
   const named = records.filter((r) => !!r && typeof r === "object" && (r as { path?: unknown }).path === path);
   const valid = named.filter(validRecord);
-  const signed = valid.filter((r) => signersOf(r, keys).some((k) => k.roles.includes("publisher")));
+  void keys;
   const chain: PublicationRecord[] = [];
   let prev: string | null = null;
   let forked = false;
   for (;;) {
-    const next = signed.filter((r) => r.previous === prev);
+    const next = valid.filter((r) => r.previous === prev);
     if (next.length > 1) forked = true;
     if (next.length !== 1) break;
     chain.push(next[0]);
@@ -285,7 +299,9 @@ export function eligibility(input: GateInput): Eligibility {
 
   const { chain, forked, broken } = chainFor(input.path, input.records, input.keys);
   if (forked) reasons.push("the record chain for this file forks (two records claim the same predecessor)");
-  if (broken > 0) reasons.push(`${broken} record(s) for this file are malformed, not signed by a trusted publisher, or off the chain: the file is withheld until a human repairs the records`);
+  if (broken > 0) reasons.push(`${broken} record(s) for this file are malformed or off the chain: the file is withheld until a human repairs the records`);
+  const foreign = (input.ledger ?? []).filter((r) => !validRecord(r) || r.path !== input.path).length;
+  if (foreign > 0) reasons.push(`${foreign} record(s) in this file's ledger are malformed or name another path: the file is withheld until a human repairs the ledger`);
 
   const tip = chain[chain.length - 1];
   if (!tip) {
