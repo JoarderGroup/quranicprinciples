@@ -1,153 +1,111 @@
 import { notFound } from "next/navigation";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
-import type { JournalSeriesKey } from "@/lib/types";
-import {
-  journalAyahRefsByEntry,
-  journalEntries,
-  journalEntryBySlug,
-  journalSeriesOrder,
-  journalSourceNotesByEntry,
-} from "@/lib/mock/journal";
-import Ayah from "@/components/arabic/Ayah";
-import Chip from "@/components/primitives/Chip";
-import MonoLabel from "@/components/primitives/MonoLabel";
-import Rule from "@/components/primitives/Rule";
-import SectionLabel from "@/components/primitives/SectionLabel";
-import StandingLine from "@/components/journal/StandingLine";
+import { getJournalEntry, getPublishedJournalEntries } from "@/lib/journal/content";
+import JournalMarkdown from "@/components/journal/JournalMarkdown";
+import ReadingProgress from "@/components/folio/ReadingProgress";
+import KhatamField from "@/components/ornament/KhatamField";
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    journalEntries.map((e) => ({ locale, series: e.series_key, slug: e.slug })),
-  );
+  return getPublishedJournalEntries().map((entry) => ({ locale: entry.locale, series: entry.series, slug: entry.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ series: string; slug: string }>;
-}) {
-  const { series, slug } = await params;
-  const entry = journalEntryBySlug(series, slug);
-  return { title: entry ? `${entry.title} · Journal` : "Journal" };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; series: string; slug: string }> }) {
+  const { locale, series, slug } = await params;
+  const entry = getJournalEntry(locale, series, slug);
+  return { title: entry ? `${entry.title} · Journal` : "Journal", description: entry?.deck };
 }
 
-/** Minimal emphasis-aware paragraph renderer — same convention as
- * components/feature/FeatureArticle.tsx's Para, not a new pattern. */
-function Para({ text }: { text: string }) {
-  const parts = text.split(/(\*[^*]+\*)/g);
-  return (
-    <p className="mb-4 text-[17px] leading-[1.7]">
-      {parts.map((part, i) =>
-        part.startsWith("*") && part.endsWith("*") ? (
-          <em key={i} className="font-editorial italic">
-            {part.slice(1, -1)}
-          </em>
-        ) : (
-          part
-        ),
-      )}
-    </p>
-  );
+function anchor(heading: string, i: number) {
+  return `s${i + 1}-${heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
-/** ⭐ /[locale]/journal/[series]/[slug] — the Journal reading template.
- * Deliberately NOT the Issue feature template: no Depth Dial, no drop cap,
- * no six-beat spine. One reading depth, numbered entries, a source rail. */
-export default async function JournalEntryPage({
-  params,
-}: {
-  params: Promise<{ locale: string; series: string; slug: string }>;
-}) {
+export default async function JournalEntryPage({ params }: { params: Promise<{ locale: string; series: string; slug: string }> }) {
   const { locale, series, slug } = await params;
   setRequestLocale(locale);
-
-  const seriesMeta = journalSeriesOrder.find((s) => s.key === series);
-  if (!seriesMeta) notFound();
-  const entry = journalEntryBySlug(series, slug);
+  const entry = getJournalEntry(locale, series, slug);
   if (!entry) notFound();
+  const t = await getTranslations("folio");
 
-  const ayahRefs = journalAyahRefsByEntry[entry.id] ?? [];
-  const sourceNotes = journalSourceNotesByEntry[entry.id] ?? [];
-  const readingMinutes = Math.max(1, Math.round(entry.entries.reduce((n, e) => n + e.body_md.split(/\s+/).length, 0) / 200));
+  const words = entry.sections.reduce((n, s) => n + s.body.split(/\s+/).length, 0);
+  const minutes = Math.max(1, Math.round(words / 230));
+  const headed = entry.sections.map((s, i) => ({ ...s, id: anchor(s.heading || "opening", i) }));
+  const labels = { quoteHeld: t("quoteHeld"), openOnQuranCom: t("openOnQuranCom") };
 
   return (
-    <div className="wrap pt-12">
-      <MonoLabel as="p" className="text-muted">
-        <Link href="/journal">Journal</Link> /{" "}
-        <Link href={`/journal/${series}`}>{seriesMeta.name}</Link>
-      </MonoLabel>
+    <article className="pb-8">
+      <ReadingProgress target="article-body" />
 
-      <SectionLabel className="mt-4">{seriesMeta.name}</SectionLabel>
-      <h1 className="mt-2 font-display text-[clamp(32px,5vw,52px)] font-black leading-[0.98] tracking-[-0.035em]">
-        {entry.title}
-      </h1>
-      <p className="mt-4 max-w-[60ch] font-editorial text-[19px] italic leading-[1.5]">
-        {entry.deck}
-      </p>
-
-      <div className="mt-5 flex flex-wrap items-center gap-4">
-        <MonoLabel className="text-muted">
-          {entry.author} · {readingMinutes} min
-        </MonoLabel>
-        {entry.editorial_status === "human_review_pending" && (
-          <Chip tone="disabled">human review pending</Chip>
-        )}
-      </div>
-
-      <StandingLine className="mt-6 max-w-[56ch]" />
-      <Rule weight="major" className="mt-8" />
-
-      <div className="grid gap-16 pt-10 lg:grid-cols-[7fr_3fr]">
-        <div>
-          {entry.entries.map((block) => (
-            <section key={block.ordinal} className="mb-10">
-              <div className="mb-4 flex items-baseline gap-4">
-                <MonoLabel className="text-signal">{String(block.ordinal).padStart(2, "0")}</MonoLabel>
-                <h2 className="font-display text-[22px] font-black tracking-[-0.02em]">{block.heading}</h2>
-              </div>
-              <Para text={block.body_md} />
-            </section>
-          ))}
-
-          {ayahRefs.length > 0 && (
-            <section className="mt-12 border-t border-rule pt-8">
-              <SectionLabel>Referenced</SectionLabel>
-              <div className="mt-6 flex flex-col gap-8">
-                {ayahRefs.map((ref, i) => (
-                  <Ayah
-                    key={i}
-                    surah={ref.surah}
-                    from={ref.ayah}
-                    sourceLine={
-                      <MonoLabel className="text-gold">
-                        Sūrah {ref.surah}:{ref.ayah}
-                      </MonoLabel>
-                    }
-                  />
-                ))}
-              </div>
-            </section>
-          )}
+      {/* Title page: a narrow khatam band, then the title inside the jadwal. */}
+      <header className="relative overflow-hidden border-b border-rule">
+        <div aria-hidden="true" className="relative h-[22px] overflow-hidden border-b border-gold">
+          <KhatamField tone="manuscript" tile={44} opacity={0.55} />
         </div>
+        <div className="wrap pb-12 pt-14 md:pb-16 md:pt-20">
+          <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
+            <Link href="/journal" className="underline decoration-rule underline-offset-4 hover:decoration-deep">{t("backToJournal")}</Link>
+            <span aria-hidden="true"> / </span>
+            <Link href={`/journal/${entry.series}`} className="underline decoration-rule underline-offset-4 hover:decoration-deep">{entry.seriesTitle}</Link>
+          </nav>
+          <p className="qp-kicker mt-8">
+            {entry.seriesTitle}, {t("episode").toLowerCase()} {entry.episode}
+          </p>
+          <h1 lang="en" className="qp-title mt-3 max-w-[20ch] text-[clamp(40px,6.4vw,76px)]">{entry.title}</h1>
+          <p lang="en" className="qp-standfirst mt-6 text-muted">{entry.deck}</p>
+          <p className="mt-8 text-[14px] text-muted">
+            {t("byLine")} <span className="text-ink">{entry.author}</span>
+            {entry.date && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <time dateTime={entry.date}>
+                  {new Date(entry.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+                </time>
+              </>
+            )}
+            <span aria-hidden="true"> · </span>
+            {minutes} {t("readingTime")}
+          </p>
+        </div>
+      </header>
 
-        <aside>
-          <SectionLabel>Source notes</SectionLabel>
-          <Rule weight="major" className="mt-3" />
-          {sourceNotes.length === 0 ? (
-            <p className="mt-4 text-[13px] leading-[1.6] text-muted">None recorded for this entry.</p>
-          ) : (
-            <ul className="mt-4 flex flex-col gap-4">
-              {sourceNotes.map((note, i) => (
-                <li key={i} className="border-b border-rule pb-4 text-[13px] leading-[1.6] text-muted">
-                  {note}
+      <div className="wrap pt-12 md:pt-16">
+        <div className="qp-matn-grid">
+          <div id="article-body" lang="en" className="qp-article-body">
+            {headed.map((section) => (
+              <section key={section.id} aria-labelledby={section.heading ? section.id : undefined}>
+                {section.heading && <h2 id={section.id}>{section.heading}</h2>}
+                <JournalMarkdown body={section.body} labels={labels} />
+              </section>
+            ))}
+          </div>
+
+          {/* Hāshiya: contents and references in the margin. */}
+          <aside className="qp-hashiya h-fit lg:sticky lg:top-24">
+            <h2 className="qp-kicker">{t("contents")}</h2>
+            <ol className="qp-contents mt-3">
+              {headed.filter((s) => s.heading).map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="hover:text-deep">{s.heading}</a>
                 </li>
               ))}
-            </ul>
-          )}
-        </aside>
+            </ol>
+            {entry.references.length > 0 && (
+              <>
+                <h2 className="qp-kicker mt-8">{t("references")}</h2>
+                <ul className="mt-3 grid gap-3 text-[13px] leading-[1.5]">
+                  {entry.references.map((r) => (
+                    <li key={r.url}>
+                      <a href={r.url} target="_blank" rel="noreferrer" className="underline decoration-rule underline-offset-4 hover:decoration-deep">
+                        {r.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </aside>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

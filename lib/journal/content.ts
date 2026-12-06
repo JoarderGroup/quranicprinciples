@@ -1,0 +1,229 @@
+import fs from "node:fs";
+import path from "node:path";
+
+export interface JournalReference {
+  label: string;
+  url: string;
+}
+
+export interface JournalSection {
+  heading: string;
+  body: string;
+  highlight: boolean;
+}
+
+export interface JournalHighlight {
+  heading: string;
+  text: string;
+}
+
+export interface JournalEntry {
+  slug: string;
+  title: string;
+  series: string;
+  seriesTitle: string;
+  episode: number;
+  locale: string;
+  author: string;
+  date: string;
+  deck: string;
+  highlights: JournalHighlight[];
+  sections: JournalSection[];
+  references: JournalReference[];
+}
+
+const JOURNAL_DIRECTORY = path.join(process.cwd(), "content", "journal", "published");
+const REFERENCE_HEADING = /^##\s+(references|sources|citations)\s*$/im;
+const VALID_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function required(metadata: Record<string, string>, field: string, fileName: string) {
+  const value = metadata[field]?.trim();
+  if (!value) throw new Error(`Journal ${fileName} is missing required frontmatter: ${field}`);
+  return value;
+}
+
+function parseFrontmatter(source: string, fileName: string) {
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) throw new Error(`Journal ${fileName} needs YAML-style frontmatter enclosed by ---`);
+
+  const metadata: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const field = line.match(/^([a-z_]+):\s*(.*)$/);
+    if (!field) continue;
+    metadata[field[1]] = field[2].replace(/^(["'])(.*)\1$/, "$2").trim();
+  }
+  return { metadata, body: match[2].trim() };
+}
+
+function titleCase(value: string) {
+  return value
+    .split("-")
+    .filter(Boolean)
+    .map((word) => word.slice(0, 1).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+function parseReferences(body: string, fileName: string) {
+  const referenceMatch = body.match(REFERENCE_HEADING);
+  if (!referenceMatch || referenceMatch.index === undefined) {
+    throw new Error(`Published journal ${fileName} needs a ## References section.`);
+  }
+
+  const referenceText = body.slice(referenceMatch.index + referenceMatch[0].length).trim();
+  const references = [...referenceText.matchAll(/^[-*]\s+\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)\s*$/gm)].map(
+    ([, label, url]) => ({ label, url }),
+  );
+  if (references.length === 0) {
+    throw new Error(`Published journal ${fileName} needs at least one linked reference.`);
+  }
+
+  return { body: body.slice(0, referenceMatch.index).trim(), references };
+}
+
+function comparableText(value: string) {
+  return value
+    .normalize("NFKC")
+    .replace(/^[—–-]\s*/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .toLocaleLowerCase();
+}
+
+function removeDuplicateOpeningDeck(body: string, deck: string) {
+  const blocks = body.split(/\r?\n\s*\r?\n/);
+  const opening = blocks[0]?.trim();
+  const italicOpening = opening?.match(/^\*([\s\S]+)\*$/)?.[1];
+
+  if (italicOpening && comparableText(italicOpening) === comparableText(deck)) {
+    return blocks.slice(1).join("\n\n").trim();
+  }
+
+  return body;
+}
+
+function parseSections(body: string): JournalSection[] {
+  const fragments = body.split(/^##\s+(.+)\s*$/m);
+  const sections: JournalSection[] = [];
+
+  const opening = fragments[0]?.trim();
+  if (opening) sections.push({ heading: "", body: opening, highlight: false });
+  for (let index = 1; index < fragments.length; index += 2) {
+    const rawHeading = fragments[index]?.trim();
+    const sectionBody = fragments[index + 1]?.trim();
+    if (rawHeading && sectionBody) {
+      sections.push({
+        heading: rawHeading.replace(/\s*<!--\s*highlight\s*-->\s*/i, "").trim(),
+        body: sectionBody,
+        highlight: /<!--\s*highlight\s*-->/i.test(rawHeading),
+      });
+    }
+  }
+  return sections;
+}
+
+function excerpt(body: string) {
+  const paragraph = body
+    .split(/\r?\n\s*\r?\n/)
+    .map((part) => part.replace(/^>\s?/gm, "").replace(/\s+/g, " ").trim())
+    .find((part) => part && !part.startsWith("#"));
+  if (!paragraph) return "";
+  return paragraph.length > 340 ? `${paragraph.slice(0, 337).trimEnd()}…` : paragraph;
+}
+
+function findHighlights(body: string, sections: JournalSection[]) {
+  const tagged = sections
+    .filter((section) => section.highlight)
+    .map((section) => ({ heading: section.heading, text: excerpt(section.body) }))
+    .filter((section) => section.text);
+  if (tagged.length > 0) return tagged.slice(0, 3);
+
+  const quoted = body
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("> "))
+    .map((line) => line.slice(2).trim())
+    .filter(Boolean);
+  if (quoted.length > 0) {
+    return quoted.slice(0, 3).map((text) => ({ heading: "From the entry", text }));
+  }
+
+  return sections
+    .flatMap((section) => section.body.split(/\r?\n\s*\r?\n/))
+    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+    .filter((paragraph) => paragraph && !paragraph.startsWith("#"))
+    .slice(0, 3)
+    .map((text) => ({ heading: "From the entry", text }));
+}
+
+function parseEntry(fileName: string, source: string): JournalEntry | null {
+  const { metadata, body: unparsedBody } = parseFrontmatter(source, fileName);
+  if ((metadata.status ?? "draft") !== "published") return null;
+
+  const slug = required(metadata, "slug", fileName);
+  if (!VALID_SLUG.test(slug)) throw new Error(`Journal ${fileName} has an invalid slug: ${slug}`);
+  const series = required(metadata, "series", fileName);
+  if (!VALID_SLUG.test(series)) throw new Error(`Journal ${fileName} has an invalid series key: ${series}`);
+  const episode = Number(required(metadata, "episode", fileName));
+  if (!Number.isInteger(episode) || episode < 1) {
+    throw new Error(`Journal ${fileName} needs a positive integer episode number.`);
+  }
+
+  const deck = required(metadata, "deck", fileName);
+  const { body: sourceBody, references } = parseReferences(unparsedBody, fileName);
+  const body = removeDuplicateOpeningDeck(sourceBody, deck);
+  const sections = parseSections(body);
+  if (sections.length === 0) throw new Error(`Published journal ${fileName} has no readable content.`);
+
+  return {
+    slug,
+    title: required(metadata, "title", fileName),
+    series,
+    seriesTitle: metadata.series_title || titleCase(series),
+    episode,
+    locale: metadata.locale || "en",
+    author: metadata.author || "Quranic Principles",
+    date: metadata.date || "",
+    deck,
+    highlights: findHighlights(body, sections),
+    sections,
+    references,
+  };
+}
+
+function journalFiles() {
+  if (!fs.existsSync(JOURNAL_DIRECTORY)) return [];
+  return fs
+    .readdirSync(JOURNAL_DIRECTORY)
+    .filter((file) => file.endsWith(".md") && file !== "README.md" && !file.startsWith("_"));
+}
+
+export function getPublishedJournalEntries(locale?: string) {
+  const entries = journalFiles()
+    .map((fileName) => parseEntry(fileName, fs.readFileSync(path.join(JOURNAL_DIRECTORY, fileName), "utf8")))
+    .filter((entry): entry is JournalEntry => entry !== null)
+    .filter((entry) => !locale || entry.locale === locale)
+    .sort((a, b) => a.series.localeCompare(b.series) || a.episode - b.episode || a.title.localeCompare(b.title));
+
+  const duplicate = new Set<string>();
+  for (const entry of entries) {
+    const key = `${entry.locale}/${entry.series}/${entry.slug}`;
+    if (duplicate.has(key)) throw new Error(`Duplicate published Journal route: ${key}`);
+    duplicate.add(key);
+  }
+  return entries;
+}
+
+export function getJournalEntry(locale: string, series: string, slug: string) {
+  return getPublishedJournalEntries(locale).find(
+    (entry) => entry.series === series && entry.slug === slug,
+  );
+}
+
+export function journalSeries(entries: JournalEntry[]) {
+  return [...new Map(entries.map((entry) => [entry.series, entry.seriesTitle])).entries()].map(
+    ([key, title]) => ({ key, title }),
+  );
+}
+
+export function publishedJournalLocales() {
+  return [...new Set(getPublishedJournalEntries().map((entry) => entry.locale))];
+}

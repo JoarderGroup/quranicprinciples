@@ -11,6 +11,7 @@ import ManuscriptDivider from "@/components/ornament/ManuscriptDivider";
 import CalligraphyHeading from "@/components/knowledge/CalligraphyHeading";
 import QuranicWordCard from "@/components/knowledge/QuranicWordCard";
 import SourceNote from "@/components/knowledge/SourceNote";
+import HijriDateBadge from "@/components/knowledge/HijriDateBadge";
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el);
 
@@ -63,7 +64,7 @@ test("source notes always print their status", () => {
   assert.match(out, /Needs a source before publication/);
 });
 
-test("contract: no hex colours in any QP-0201A file (tokens.css is the only home for hex)", () => {
+test("contract: no hex colours in the QP-0201A runtime modules (ornament, knowledge, editorial, lab routes, lib/ornament, lib/hijri; docs are out of scope)", () => {
   const root = path.resolve(import.meta.dirname, "../..");
   const dirs = ["components/ornament", "components/knowledge", "components/editorial", "lib/ornament", "app/[locale]/lab"];
   const files = dirs.flatMap((d) =>
@@ -77,4 +78,33 @@ test("contract: no hex colours in any QP-0201A file (tokens.css is the only home
     const src = fs.readFileSync(f, "utf8").replace(/&#x[0-9a-f]+;/gi, "");
     assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b(?![\w-])/, path.relative(root, f));
   }
+});
+
+test("review status is ink text with a signal rule, never signal-coloured small text (B-05)", () => {
+  const out = html(
+    createElement(QuranicWordCard, {
+      word: {
+        arabic: "ميزان",
+        transliteration: "mīzān",
+        glossEn: "balance",
+        root: "و-ز-ن",
+        anchor: { surah: 55, ayah: 7 },
+        reviewStatus: "draft",
+      },
+    }),
+  );
+  const status = out.match(/<span[^>]*>Draft · not reviewed<\/span>/)?.[0] ?? "";
+  assert.match(status, /text-ink/);
+  assert.match(status, /border-signal/);
+  assert.doesNotMatch(status, /text-signal/);
+});
+
+test("Hijri badge shows its caveat as text and dates <time> in the same zone", () => {
+  const out = html(
+    createElement(HijriDateBadge, { date: new Date("2026-02-17T22:00:00Z"), timeZone: "Asia/Riyadh" }),
+  );
+  assert.match(out, /datetime="2026-02-18"/i);
+  assert.match(out, /1 Ramadan 1447 AH/);
+  assert.match(out, />Local moon sighting may differ by a day\.</);
+  assert.doesNotMatch(out, /title=/);
 });

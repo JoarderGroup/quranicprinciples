@@ -1,85 +1,54 @@
+import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
-import { journalEntries, journalSeriesOrder } from "@/lib/mock/journal";
-import Chip from "@/components/primitives/Chip";
+import { getPublishedJournalEntries, journalSeries } from "@/lib/journal/content";
 import MonoLabel from "@/components/primitives/MonoLabel";
 import Rule from "@/components/primitives/Rule";
 import SectionLabel from "@/components/primitives/SectionLabel";
-import StandingLine from "@/components/journal/StandingLine";
 
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
-
-export async function generateMetadata() {
-  return { title: "Journal" };
-}
-
-/** ⭐ /[locale]/journal — landing. A Journal is not an Issue: no department
- * rail, no Depth Dial, no five-beat spine. Series shelves + standing line
- * only, per Prompt I §5. */
-export default async function JournalLandingPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function JournalLandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const entries = getPublishedJournalEntries(locale);
+  if (entries.length === 0) notFound();
 
   return (
-    <div className="wrap pt-12">
+    <div className="wrap py-12 md:py-16">
       <SectionLabel>Journal</SectionLabel>
-      <h1 className="mt-3 font-display text-[clamp(38px,6vw,64px)] font-black leading-[0.95] tracking-[-0.035em]">
-        Long-form, numbered, one narrator.
+      <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(44px,7vw,78px)] leading-[0.96] tracking-[-0.01em]">
+        Long-form writing, kept in sequence.
       </h1>
-      <StandingLine className="mt-5 max-w-[56ch]" />
+      <p className="mt-6 max-w-[58ch] font-editorial text-[22px] italic leading-[1.4]">
+        Each series is a continuing conversation. Read in order, or enter where the question meets you.
+      </p>
 
-      <div className="mt-14">
-        {journalSeriesOrder.map(({ key, name }) => {
-          const entries = journalEntries.filter((e) => e.series_key === key);
-          if (entries.length === 0) {
-            return (
-              <section key={key} className="border-t border-rule py-8">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="font-display text-[20px] font-black tracking-[-0.02em]">
-                    <Link href={`/journal/${key}`}>{name}</Link>
-                  </h2>
-                  <MonoLabel className="text-muted">nothing published yet</MonoLabel>
-                </div>
-              </section>
-            );
-          }
+      <div className="mt-16 space-y-14">
+        {journalSeries(entries).map(({ key, title }) => {
+          const seriesEntries = entries.filter((entry) => entry.series === key);
           return (
-            <section key={key} className="border-t border-rule py-8">
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-display text-[20px] font-black tracking-[-0.02em]">
-                  <Link href={`/journal/${key}`}>{name}</Link>
+            <section key={key} aria-labelledby={`series-${key}`}>
+              <div className="flex items-baseline justify-between gap-6 border-t border-rule pt-4">
+                <h2 id={`series-${key}`} className="font-display text-[clamp(28px,4vw,44px)] leading-none tracking-[-0.01em]">
+                  <Link href={`/journal/${key}`}>{title}</Link>
                 </h2>
-                <MonoLabel className="text-muted">
-                  {entries.length} {entries.length === 1 ? "entry" : "entries"}
-                </MonoLabel>
+                <MonoLabel className="text-muted">{seriesEntries.length} entries</MonoLabel>
               </div>
-              <ul className="mt-4 flex flex-col gap-3">
-                {entries.map((e) => (
-                  <li key={e.id}>
-                    <Link
-                      href={`/journal/${key}/${e.slug}`}
-                      className="flex items-baseline justify-between gap-4 border-b border-rule py-2"
-                    >
-                      <span className="font-editorial text-[18px] italic">{e.title}</span>
-                      {e.editorial_status === "human_review_pending" && (
-                        <Chip tone="disabled">human review pending</Chip>
-                      )}
+              <ol className="mt-5">
+                {seriesEntries.map((entry) => (
+                  <li key={entry.slug} className="border-b border-rule">
+                    <Link href={`/journal/${key}/${entry.slug}`} className="grid gap-3 py-6 md:grid-cols-[70px_minmax(0,1fr)_minmax(200px,.7fr)] md:items-baseline">
+                      <MonoLabel className="text-signal">{String(entry.episode).padStart(2, "0")}</MonoLabel>
+                      <span className="font-display text-[26px] leading-tight tracking-[-0.01em]">{entry.title}</span>
+                      <span className="text-[14px] leading-[1.5] text-muted">{entry.deck}</span>
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
           );
         })}
       </div>
-      <Rule weight="major" className="mt-2" />
+      <Rule weight="major" className="mt-16" />
     </div>
   );
 }

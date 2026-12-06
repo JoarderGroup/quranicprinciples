@@ -18,6 +18,7 @@
   --font-*: initial;
   --font-display: var(--ff-display);
   --font-editorial: var(--ff-editorial);
+  --font-journal: var(--ff-journal);
   --font-quran: var(--ff-quran);
   --font-arabic-ui: var(--ff-arabic-ui);
   --font-bangla-ui: var(--ff-bangla-ui);

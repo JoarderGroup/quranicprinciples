@@ -10,8 +10,8 @@ founder-reported in planning docs, unverified · **[P]** proposed.
 
 | Thing | State | Evidence |
 |---|---|---|
-| GitHub `JoarderGroup/quranicprinciples` | `main` @ `335fc24`; PRs #1–#6 all merged | [V] `gh pr list`, `git fetch` |
-| Vercel `quranicprinciples` (production, domain) | Ready, deployed **16 Aug 2026 via CLI**, not from Git | [V] `vercel inspect` → `source: cli`, no commit SHA |
+| GitHub `JoarderGroup/quranicprinciples` | `main` @ `335fc24` when this was written; PRs #1–#6 merged. Since then #7 (this work) merged as `76c40c1`; #8 (journal launch) open | [V] `gh pr list`, `git fetch` |
+| Vercel `quranicprinciples` (production, domain) | Was deployed **16 Aug 2026 via CLI**, not from Git. Since 5 Dec 19:01 UTC it is a Git deploy of `main@76c40c1` | [V] `vercel inspect` → `source: cli`; GitHub deployments API |
 | What production serves | Journal entry `the-hour-when-the-sky-descends` — exists only in the **unpushed** local branch `agent/journal-launch` | [V] `curl` of `/en/journal`; branch absent from `origin` |
 | Vercel `quranicprinciples-src` (preview) | Ready, deployed 15 Aug 2026 from `main` | [V] aliases include `-git-main-` |
 | Supabase `glxrdxvolumjfjrmldgm` | **INACTIVE (paused)**; database unreachable; no advisor lints | [V] `get_project`, `list_tables` error |
@@ -42,7 +42,7 @@ worktree repair` is needed before anyone operates on them.
 - **Quran text:** `lib/quran.ts` fetches by reference from `fawazahmed0/quran-api` (Unlicense). **Bug:** the English edition id `eng-saheeh` returns 404, so English translations never render; components fail closed (no wrong text, but no translation). `eng-ummmuhammad` returns 200.
 - **Design system:** frozen `DESIGN-CONTRACT.md` + `app/tokens.css`; primitives (`Panel`, `PanelGrid`, `Rule`, `MonoLabel`, `SectionLabel`, `PullQuote`, `Chip`, `ArtFrame`), Arabic (`Ayah`, `Bidi`, `RootChip`), cards (`components/cards/*`, theme-invariant), `Reveal` motion.
 - **Tests (baseline, re-run this session):** unit 2/2 · cards 33/33 · journal 18 + 2 · `tsc` clean · build OK. `test:db` (pgTAP, 61 per vault) not re-run — no DB change in this task.
-- **Known defects:** header Subscribe chip forces 482 px width on a 390 px phone (horizontal scroll on every page); `content/journal/validate.mjs` CLI guard silently validates nothing on paths containing a space [R].
+- **Known defects:** header Subscribe chip forces 482 px width on a 390 px phone (horizontal scroll on every page), and both homepages separately overflow to 1,704 px (QP-B09); `content/journal/validate.mjs` CLI guard silently validates nothing on paths containing a space [R].
 
 ### 1.4 The knowledge graph
 
@@ -139,9 +139,13 @@ Design commitments:
 - **Verses are references** `(surah, ayah, edition)` everywhere; a database
   check rejects Arabic script in free-text fields that must not hold scripture
   (pattern already used by `private.rejects_arabic_script`).
-- **Approvals are versioned:** an approval stores the content hash it approved;
-  any substantive edit invalidates it (pattern already in `journal_entry_publish_guard`).
-- **Audit log is append-only:** no `update`/`delete` grant to any role; agents
+- **Approvals are versioned [P]:** an approval stores the content hash it
+  approved and the reviewer who gave it; any substantive edit invalidates it.
+  **Not true today:** the current `journal_entry_publish_guard` checks
+  references and claims only, and editors can write approval fields
+  (QP-0201B, QP-B03). This must be built before real publishing.
+- **Audit log is append-only [P]:** no `update`/`delete` grant to any role
+  (today's journal citation audit still has an owner update policy and grant); agents
   insert only through a security-definer function that stamps `agent_id`.
 - **Applicant files** live in a private bucket `careers-applications` with
   path `<application_id>/<file>`; access only via short-lived signed URLs

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   KHATAM_INNER_RATIO,
+  MIN_TILE,
   khatam,
   polygonPoints,
   rosette,
@@ -37,12 +38,32 @@ test("the star is eight-fold symmetric", () => {
   }
 });
 
-test("neighbouring tile stars meet point-to-point at the edge midpoint (seamless repeat)", () => {
+/** Parse "Mx yLx y…Z" back into points. */
+const parsePath = (d: string) =>
+  [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+
+test("tile repeats seamlessly: corner stars are translates and meet at every edge midpoint", () => {
   const size = 40;
-  const a = khatam(0, 0, size / 2);
-  const b = khatam(size, 0, size / 2);
-  assert.deepEqual(a[0], [20, 0]); // star at origin, point at 0°
-  assert.deepEqual(b[8], [20, 0]); // star at (size, 0), point at 180°
+  const t = starAndCrossTile(size);
+  const [tl, tr, bl, br] = t.stars.map(parsePath);
+  // Each corner star is the top-left star shifted by the tile size, so tile N's
+  // right-edge star and tile N+1's left-edge star are the same outline.
+  const shift = (pts: (readonly [number, number])[], dx: number, dy: number) =>
+    pts.map(([x, y]) => [Math.round((x + dx) * 1000) / 1000, Math.round((y + dy) * 1000) / 1000]);
+  assert.deepEqual(tr, shift(tl, size, 0));
+  assert.deepEqual(bl, shift(tl, 0, size));
+  assert.deepEqual(br, shift(tl, size, size));
+  // Neighbouring stars touch point-to-point at the four edge midpoints.
+  const has = (pts: (readonly [number, number])[], p: [number, number]) =>
+    pts.some(([x, y]) => x === p[0] && y === p[1]);
+  for (const [a, b, mid] of [
+    [tl, tr, [20, 0]],
+    [bl, br, [20, 40]],
+    [tl, bl, [0, 20]],
+    [tr, br, [40, 20]],
+  ] as const) {
+    assert.ok(has(a, mid as [number, number]) && has(b, mid as [number, number]), `meet at ${mid}`);
+  }
 });
 
 test("tile returns four stars, four straps and a boss", () => {
@@ -52,8 +73,22 @@ test("tile returns four stars, four straps and a boss", () => {
   assert.match(t.boss, /^M[\d.\- ]+(L[\d.\- ]+){7}Z$/);
 });
 
-test("paths are closed and rosette parts are nested", () => {
+test("straps and rosette parts are scaled copies inside their star (nested)", () => {
+  const t = starAndCrossTile(40, 0.78);
+  t.stars.forEach((star, i) => {
+    const outer = parsePath(star);
+    const inner = parsePath(t.straps[i]);
+    const [cx, cy] = [[0, 0], [40, 0], [0, 40], [40, 40]][i];
+    assert.equal(inner.length, outer.length);
+    inner.forEach(([x, y], k) => {
+      const [ox, oy] = outer[k];
+      // same ray from the centre, 0.78 of the distance → strictly inside
+      assert.ok(Math.abs(x - cx - 0.78 * (ox - cx)) < 0.01 && Math.abs(y - cy - 0.78 * (oy - cy)) < 0.01, `star ${i} vertex ${k}`);
+    });
+  });
   const r = rosette(50);
+  const rd = (d: string) => Math.max(...parsePath(d).map(dist));
+  assert.ok(rd(r.core) < rd(r.strap) && rd(r.strap) < rd(r.star));
   for (const d of [r.star, r.strap, r.core]) assert.ok(d.startsWith("M") && d.endsWith("Z"));
   assert.equal(toPath([]), "");
   assert.equal(polygonPoints(0, 0, 1, 8).length, 8);
@@ -65,6 +100,16 @@ test("invalid geometry is rejected, not drawn", () => {
   assert.throws(() => starAndCrossTile(0), RangeError);
   assert.throws(() => starAndCrossTile(10, 1), RangeError);
   assert.throws(() => rosette(-1), RangeError);
+  // non-finite input never reaches a path as Infinity / NaN
+  assert.throws(() => starPoints(0, 0, Infinity, 2), RangeError);
+  assert.throws(() => starPoints(NaN, 0, 5, 2), RangeError);
+  assert.throws(() => khatam(0, Infinity, 10), RangeError);
+  assert.throws(() => polygonPoints(0, 0, 0, 8), RangeError);
+  assert.throws(() => polygonPoints(0, 0, NaN, 8), RangeError);
+  assert.throws(() => starAndCrossTile(Infinity), RangeError);
+  // tiles small enough to collapse under 3-dp rounding are refused
+  assert.throws(() => starAndCrossTile(MIN_TILE - 0.01), RangeError);
+  assert.doesNotThrow(() => starAndCrossTile(MIN_TILE));
 });
 
 test("Hijri date is calculated with Umm al-Qura and states it", () => {
@@ -76,4 +121,20 @@ test("Hijri date is calculated with Umm al-Qura and states it", () => {
   assert.match(h.ar, /١٤٤٧/);
   assert.equal(h.iso, "2026-02-18");
   assert.throws(() => toHijri(new Date("nope")), RangeError);
+});
+
+test("Hijri date and its <time> value describe the same civil day in the chosen zone", () => {
+  // 17 Feb 2026 22:00 UTC is already 18 Feb (1 Ramadan) in Riyadh, UTC+3.
+  const instant = new Date("2026-02-17T22:00:00Z");
+  const utc = toHijri(instant, "UTC");
+  const riyadh = toHijri(instant, "Asia/Riyadh");
+  assert.equal(utc.iso, "2026-02-17");
+  assert.equal(riyadh.iso, "2026-02-18");
+  assert.match(riyadh.en, /^1 Ramadan 1447 AH$/);
+  assert.notEqual(utc.en, riyadh.en);
+  // 18 Feb 2026 05:00 UTC is still 17 Feb in Denver, UTC−7.
+  const denver = toHijri(new Date("2026-02-18T05:00:00Z"), "America/Denver");
+  assert.equal(denver.iso, "2026-02-17");
+  assert.equal(denver.en, utc.en);
+  assert.throws(() => toHijri(instant, "Not/AZone"), RangeError);
 });

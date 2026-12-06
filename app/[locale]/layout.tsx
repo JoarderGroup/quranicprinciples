@@ -7,6 +7,11 @@ import { fontClassNames } from "@/app/fonts";
 import Header from "@/components/shell/Header";
 import Footer from "@/components/shell/Footer";
 import "../globals.css";
+import "@/components/folio/folio.css";
+
+/* Runs before paint: apply the reader's saved theme so dark readers never
+ * see a light flash. No saved choice = follow the OS (tokens.css). */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("qp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}`;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -51,7 +56,10 @@ export default async function LocaleLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={fontClassNames}>
+    <html lang={locale} dir={dir} className={fontClassNames} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <NextIntlClientProvider messages={messages}>
           <a href="#main" className="skip-link">
