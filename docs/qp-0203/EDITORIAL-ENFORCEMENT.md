@@ -140,3 +140,26 @@ shown before the passphrase prompt, and re-checked after it.
 - The page build is the gate; a deployment built from an unreviewed branch
   cannot publish (no root on previews) but production must deploy only
   from protected `main`.
+
+## Final independent review (QP-0202 §1, one bounded pass)
+
+Codex verified `0d33186` once more, with no further loop. Revocation recovery
+is confirmed fixed. Findings and what was done:
+
+| Id | Tier | Finding | Status |
+|---|---|---|---|
+| 15-01 | Release-blocking | A renamed ledger let an older approval from the global record pool publish after a damaged withdrawal. | **Fixed.** Only the file's own ledger counts; records naming a file from any other ledger withhold it; a ledger that matches no file and holds a malformed record withholds every file. Reader-level and gate-level tests added. |
+| 15-02 | Release-blocking | Non-Ed25519 (RSA) keys verified, and RSA keys had no raw-key form for dedupe. | **Fixed.** Roots and signer keys must be Ed25519 in the verifier; the signing CLI refuses any other private key; root, duplicate and revocation checks compare decoded keys. Test added. |
+| 15-03 | Required before automation | Agents share the founder's GitHub identity; `main` is unprotected; the newest ledger head lives only in the editable checkout. | Open. Covered by `docs/qp-0202/SECURITY-CHECKLIST.md` (founder actions). |
+| 15-04 | Required before automation | The packet schema could not express a suffixed hadith number (`758b`). | **Fixed.** Schema accepts an integer or a number with one letter suffix; `758b` matches only `758b`. Test added. |
+
+Residual risks after this round (accepted until the founder acts):
+
+- Deleting the newest record from a ledger still rolls a file back to its
+  previous signed state. Branch protection plus required review is the control
+  (checklist items G1–G4); a trusted ledger-head record outside the checkout is
+  the follow-up.
+- Anyone with Vercel Production environment access can change the trust root.
+  Restricting that access is checklist item V1–V3.
+- An agent acting under the founder's GitHub account can still change the
+  gate's code. Separate identities and required review (G5) close this.

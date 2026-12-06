@@ -375,3 +375,53 @@ test("hadith links match letter suffixes exactly", () => {
   const b = parseCitation("*Sahih Muslim*, no. 758b", refs);
   assert.equal(b?.kind === "hadith" && b.url, "https://example.org/758b");
 });
+
+// --- Final review (Codex 15-01, 15-02) -------------------------------------
+
+test("only the file's own ledger counts: an approval in a renamed ledger does not publish", () => {
+  const first = fullySigned();
+  // The reader found no ledger under this file's name; the approval sits in
+  // the global pool (a renamed ledger). It must not count.
+  const r = eligibility({ path: PATH, source: SOURCE, status: "published", records: [first], ledger: [], keys, religiousReviewRequired: true });
+  assert.equal(r.publishable, false);
+  assert.ok(r.reasons.some((x) => /no signed publication record/.test(x)));
+});
+
+test("records naming a file from another ledger withhold it", () => {
+  const first = fullySigned();
+  const r = eligibility({ path: PATH, source: SOURCE, status: "published", records: [first], ledger: [first], misplaced: 1, keys, religiousReviewRequired: true });
+  assert.equal(r.publishable, false);
+  assert.ok(r.reasons.some((x) => /outside its own ledger/.test(x)));
+});
+
+test("reader: a renamed ledger holding a damaged withdrawal withholds every file", () => {
+  const dir = "tests/fixtures/editorial/publication-records";
+  const renamed = `${dir}/renamed-ledger.test.json`;
+  const misplaced = `${dir}/someone-else.test.json`;
+  fs.writeFileSync(renamed, JSON.stringify([{ kind: "withdraw", sha256: "0".repeat(64), previous: null, signatures: [] }]));
+  try {
+    const t = journalPublicationReport().find((x) => x.slug === "the-hour-when-the-sky-descends");
+    assert.ok(t);
+    assert.equal(t.eligibility.publishable, false);
+    assert.ok(t.eligibility.reasons.some((x) => /ledger store is damaged \(renamed-ledger\)/.test(x)));
+  } finally {
+    fs.unlinkSync(renamed);
+  }
+  fs.writeFileSync(misplaced, JSON.stringify([{ ...base({ path: "content/journal/published/the-hour-when-the-sky-descends.md" }), signatures: [] }]));
+  try {
+    const t = journalPublicationReport().find((x) => x.slug === "the-hour-when-the-sky-descends");
+    assert.ok(t?.eligibility.reasons.some((x) => /outside its own ledger/.test(x)));
+  } finally {
+    fs.unlinkSync(misplaced);
+  }
+});
+
+test("only Ed25519 keys count: an RSA signer key or an RSA root is refused", () => {
+  const rsa = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const rsaKey = endorseKey({ keyId: "rsa", holder: "Rsa Holder", roles: ["publisher"], publicKey: der(rsa.publicKey), revoked: null }, ROOT, root.privateKey);
+  assert.deepEqual(endorsedKeys([rsaKey], [ROOT]).map((k) => k.keyId), []);
+  const rsaRootPub = der(rsa.publicKey);
+  const signer = crypto.generateKeyPairSync("ed25519");
+  const viaRsaRoot = endorseKey({ keyId: "e", holder: "Ed Holder", roles: ["publisher"], publicKey: der(signer.publicKey), revoked: null }, rsaRootPub, rsa.privateKey);
+  assert.deepEqual(endorsedKeys([viaRsaRoot], [rsaRootPub]).map((k) => k.keyId), []);
+});

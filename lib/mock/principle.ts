@@ -123,7 +123,7 @@ export const renderings: Record<Depth, Rendering> = {
     approved_at: null,
     created_at: "2026-07-21T00:00:00Z",
     body_md: [
-      "The root و-ز-ن appears 23 times across the Qur'an — weight, measure, worth. In Sūrah ar-Raḥmān it lands three times in three consecutive āyāt (55:7–9), the densest cluster of the root anywhere in the text.",
+      "The root و-ز-ن carries weight, measure and worth. [Placeholder: how often the root occurs, and where it clusters, will appear here once checked against a corpus by a reviewer.] In Sūrah ar-Raḥmān the word mīzān stands in each of three consecutive āyāt (55:7, 55:8, 55:9).",
       "The sequence is architectural: the heaven raised, the balance set, the prohibition (*do not transgress within the balance*), the command (*establish weight in justice*), the warning (*do not make deficient the balance*). Amr and nahy braided around a single instrument.",
       "The full verse table, morphology and tafsīr layer for this principle ships with the source view.",
     ].join("\n\n"),
@@ -140,11 +140,11 @@ export const inThisIssue = [
 
 /** The six-beat spine — board 03 right rail. */
 export const spine = [
-  { n: "01", key: "asl", en: "The Root", ar: "الأصل", line: "و-ز-ن across 23 āyāt — weight, measure, worth. Where the word first lands." },
+  { n: "01", key: "asl", en: "The Root", ar: "الأصل", line: "و-ز-ن — weight, measure, worth. [Placeholder: occurrence count withheld until checked against a corpus.]" },
   { n: "02", key: "waqiah", en: "The Incident", ar: "الواقعة", line: "Abdul Karim's brass weights. Chittagong, eleven years." },
   { n: "03", key: "mirah", en: "The Mirror", ar: "المرآة", line: "Where is your scale off by two grams — and which way does it lean?" },
   { n: "04", key: "uqdah", en: "The Knot", ar: "العقدة", line: "When being exact costs you the sale, and the other stalls are not exact." },
-  { n: "05", key: "athar", en: "The Trace", ar: "الأثر", line: "ʿUmar ibn al-Khaṭṭāb walking the market of Madīnah, checking." },
+  { n: "05", key: "athar", en: "The Trace", ar: "الأثر", line: "[Placeholder: a historical trace, to be chosen and sourced by a reviewer. None is asserted here.]" },
   { n: "06", key: "amal", en: "The Deed", ar: "العمل", line: "Name one weighing you will make honest this week. Write it down." },
 ];
 

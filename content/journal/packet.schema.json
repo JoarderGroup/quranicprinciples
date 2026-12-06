@@ -436,8 +436,11 @@
             ]
           },
           "number": {
-            "type": "integer",
-            "minimum": 1
+            "description": "Hadith number in the collection. Integer, or a string with one letter suffix (\"758b\") where the collection numbers sub-reports.",
+            "oneOf": [
+              { "type": "integer", "minimum": 1 },
+              { "type": "string", "pattern": "^[1-9][0-9]*[a-z]$" }
+            ]
           },
           "source_url": {
             "type": "string",

@@ -122,7 +122,9 @@ function outsideRepo(p) {
 }
 async function loadKey(file) {
   const real = outsideRepo(home(file));
-  return crypto.createPrivateKey({ key: fs.readFileSync(real), passphrase: await passphrase(`Passphrase for ${path.basename(real)}: `) });
+  const key = crypto.createPrivateKey({ key: fs.readFileSync(real), passphrase: await passphrase(`Passphrase for ${path.basename(real)}: `) });
+  if (key.asymmetricKeyType !== "ed25519") throw new Error(`${path.basename(real)} is a ${key.asymmetricKeyType} key; only Ed25519 keys sign publication records.`);
+  return key;
 }
 
 async function main() {

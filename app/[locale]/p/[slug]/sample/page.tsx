@@ -10,7 +10,6 @@ import {
   principle,
   pullQuote,
   renderings,
-  rootOccurrences,
   spine,
   standfirst,
 } from "@/lib/mock/principle";
@@ -97,7 +96,7 @@ export default async function SamplePreviewPage({
       sourceLine={
         <MonoLabel className="text-muted">
           Sūrah ar-Raḥmān 55:7–9 &middot;{" "}
-          <RootChip root={principle.root_letters} occurrences={rootOccurrences} className="text-muted" />
+          <RootChip root={principle.root_letters} className="text-muted" />
         </MonoLabel>
       }
     />

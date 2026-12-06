@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import ArabicHeading from "@/components/arabic/ArabicHeading";
+import Bidi from "@/components/arabic/Bidi";
 import CalligraphyHeading from "@/components/knowledge/CalligraphyHeading";
 import ManuscriptFrame from "@/components/ornament/ManuscriptFrame";
 import MosaicFrame from "@/components/ornament/MosaicFrame";
@@ -59,7 +60,7 @@ export default async function ArabicLabPage({ params }: { params: Promise<{ loca
       </Row>
       <Row name="Vocabulary card" note="Amiri Quran at card scale; the word as stored in the record.">
         <ManuscriptFrame className="w-fit" innerClassName="p-6 min-w-[16rem]">
-          <ArabicHeading as="div" variant="vocab" arabic={principle.name_ar} latin={`${principle.name_translit} · root ${principle.root_letters}`} />
+          <ArabicHeading as="div" variant="vocab" arabic={principle.name_ar} latin={<>{principle.name_translit} · root <Bidi className="font-arabic-ui not-italic">{principle.root_letters}</Bidi></>} />
         </ManuscriptFrame>
       </Row>
       <Row name="Chapter divider" note={`Manuscript chapter opening. ${SYNTHETIC}`}>
