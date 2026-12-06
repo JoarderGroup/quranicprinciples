@@ -16,7 +16,7 @@ or generated.
 
 ## Verification (6 Dec 2026)
 
-- `tsc` clean; journal 35 + 61, cards 35 passing; `build:test` ok; Playwright 109 passed, 51 skipped (mobile/desktop-only cases).
+- `tsc` clean; journal 35 + 65, cards 35, unit 9, ornament 12 + 9 passing; `build:test` ok; Playwright 109 passed, 51 skipped (mobile/desktop-only cases).
 - Matrix (`tests/visual/qp0203-matrix.mjs`): 252 page × width × locale × theme loads, all 200, **no horizontal overflow at 320, 360, 390, 768, 1024 or 1440 px**.
 - Contrast: 246/252 clean. The 6 failures are all `/p/al-mizan/sample` in light mode: signal `#e0451f` on paper at 11–12 px, 3.68:1 (known **B-05**, frozen token, founder decision).
 - Gold: new code uses `--gold` for rules and ornament only. Legacy `app/[locale]/issue/[n]` and `graph` (on `main`) still use `text-gold` for labels: recorded as **B-06**, not changed here.
