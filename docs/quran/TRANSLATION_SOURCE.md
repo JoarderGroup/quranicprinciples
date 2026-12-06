@@ -46,6 +46,25 @@ non-commercial website with credit matches Tanzil's terms. **Commercial
 use, and downloadable or shareable image cards, are not verified.** Public
 API availability does not grant these rights.
 
+## 3a. Rights by use (founder request, 6 Dec 2026)
+
+"Verified" means a written grant from the rights holder covers the use.
+"Terms allow" means a provider's published terms allow it, but those terms
+do not come from the translator or publisher.
+
+| Use | Tanzil terms | AlQuran Cloud terms | Quran Foundation terms | Publisher (Saheeh International / Al-Muntada) | Status for QP |
+|---|---|---|---|---|---|
+| **Public website display** | Allowed if non-commercial, with credit | Credit the translator by name; no rights of its own | Allowed, including commercial display, through Content Sync, with credit | Notices conflict: "© All Rights Reserved" vs the 2010 reprint's "No rights reserved … notification sent to the publisher" | **Not verified.** Defensible only if QP is non-commercial and credits the source. Safest: written permission, or Quran Foundation Content Sync |
+| **API retrieval and caching** | Download site, no API terms | Free, 12 requests/s, `max-age` 1 day; caching for longer is not stated | Must use Content Sync, refresh at least every 7 days, cache no longer than 1 week | — | Technically fine. PR #11 caches English for ≤ 1 day |
+| **Social-media reproduction** (posts, reels) | Non-commercial only | Not addressed | Social video allowed with credit | Not addressed | **Not verified** for static image posts |
+| **Downloadable share cards** (PNG/PDF a visitor saves) | Non-commercial only | Not addressed | **Not covered** (downloadable documents excluded) | Not addressed | **Not allowed without publisher permission** |
+| **Commercial digital products** (paid apps, books, courses) | Needs permission from translator or publisher | — | Excluded where content is sold | Permission required | **Not allowed without publisher permission** |
+
+**PR #11 stays gated.** None of these uses is verified for QP until the
+publisher grants permission or the founder picks a route in §5. Other
+website development does not depend on it: pages show Arabic by reference
+and, without #11, no English.
+
 ## 4. What this branch does
 
 - English now comes from AlQuran Cloud `en.sahih`. QP keeps `eng-saheeh` as
