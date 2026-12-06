@@ -177,9 +177,11 @@ export function validRecord(r: unknown): r is PublicationRecord {
   );
 }
 
+/** Ed25519 only. Any other key type (RSA, EC, ...) is not a key here. */
 function publicKeyOf(b64: string) {
   try {
-    return crypto.createPublicKey({ key: Buffer.from(b64, "base64"), format: "der", type: "spki" });
+    const k = crypto.createPublicKey({ key: Buffer.from(b64, "base64"), format: "der", type: "spki" });
+    return k.asymmetricKeyType === "ed25519" ? k : null;
   } catch {
     return null;
   }
@@ -215,9 +217,11 @@ export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly
       !revoked.includes(k.publicKey) &&
       !revoked.includes(k.keyId) &&
       !revoked.some((r) => rawKey(r) !== null && rawKey(r) === rawKey(k.publicKey)) &&
+      rawKey(k.publicKey) !== null &&
       !!k.endorsement &&
-      rootKeys.includes(k.endorsement.rootKey) &&
-      !rootKeys.includes(k.publicKey) &&
+      rawKey(k.endorsement.rootKey) !== null &&
+      rootKeys.some((r) => rawKey(r) === rawKey(k.endorsement!.rootKey)) &&
+      !rootKeys.some((r) => rawKey(r) === rawKey(k.publicKey)) &&
       verify(keyPayload(k), k.endorsement.rootKey, k.endorsement.signature),
   );
   const count = (f: (k: TrustedKey) => string) => {
@@ -226,9 +230,9 @@ export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly
     return m;
   };
   // Compare raw key bytes, so two encodings of one key are one key.
-  const byKey = count((k) => rawKey(k.publicKey) ?? k.publicKey);
+  const byKey = count((k) => rawKey(k.publicKey) as string);
   const byId = count((k) => k.keyId);
-  return endorsed.filter((k) => byKey.get(rawKey(k.publicKey) ?? k.publicKey) === 1 && byId.get(k.keyId) === 1);
+  return endorsed.filter((k) => byKey.get(rawKey(k.publicKey) as string) === 1 && byId.get(k.keyId) === 1);
 }
 
 /** Distinct keys whose signatures on this record verify (revocation by date). */
@@ -259,6 +263,10 @@ export interface GateInput {
   /** Endorsed keys only (endorsedKeys). */
   keys: readonly TrustedKey[];
   religiousReviewRequired: boolean;
+  /** Records naming this path found in another file's ledger. */
+  misplaced?: number;
+  /** Set when a ledger that matches no file holds malformed records. */
+  ledgerStoreDamaged?: string;
 }
 
 /**
@@ -297,7 +305,12 @@ export function eligibility(input: GateInput): Eligibility {
   if (input.status !== "published") reasons.push(`frontmatter status is "${input.status ?? "draft"}", not "published"`);
   if (input.keys.length === 0) reasons.push("no endorsed signing keys: this build has no editorial trust root (QP_EDITORIAL_ROOT_KEYS)");
 
-  const { chain, forked, broken } = chainFor(input.path, input.records, input.keys);
+  // One authoritative ledger per path: when the reader supplies this file's
+  // ledger, only that ledger counts. Records naming this path anywhere else
+  // (a renamed or misplaced ledger) withhold the file instead of feeding it.
+  const { chain, forked, broken } = chainFor(input.path, input.ledger ?? input.records, input.keys);
+  if ((input.misplaced ?? 0) > 0) reasons.push(`${input.misplaced} record(s) naming this file sit outside its own ledger: the file is withheld until a human repairs the ledgers`);
+  if (input.ledgerStoreDamaged) reasons.push(`the ledger store is damaged (${input.ledgerStoreDamaged}): every file is withheld until a human repairs it`);
   if (forked) reasons.push("the record chain for this file forks (two records claim the same predecessor)");
   if (broken > 0) reasons.push(`${broken} record(s) for this file are malformed or off the chain: the file is withheld until a human repairs the records`);
   const foreign = (input.ledger ?? []).filter((r) => !validRecord(r) || r.path !== input.path).length;
