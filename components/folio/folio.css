@@ -872,3 +872,35 @@ a.qp-entity-link:hover .qp-entity-title {
 :lang(ar) main .qp-crumbs li {
   unicode-bidi: normal;
 }
+
+/* -- Principle template (M3b) ---------------------------------------- */
+.qp-principle-names {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+}
+.qp-principle-names > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.qp-principle-names dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.qp-principle-names dd {
+  margin: 0;
+}
+.qp-principle-part + .qp-principle-part {
+  margin-block-start: 48px;
+}
+/* Sample preview: a full-width notice, stronger than the site preview banner. */
+.qp-sample-banner {
+  border-block: 1px solid var(--signal);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-block: 14px;
+}
