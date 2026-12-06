@@ -46,7 +46,7 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
           searchHint: t("searchHint"),
           root: t("root"),
           allRoots: t("allRoots"),
-          results: t("resultsCount"),
+          results: t.raw("resultsCount") as string,
           none: t("noResults"),
           reviewed: t("review_reviewed"),
           unreviewed: t("review_draft"),
