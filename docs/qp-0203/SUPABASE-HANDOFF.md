@@ -1,3 +1,9 @@
+> **Superseded by QP-0202 (2026-12-06).** The project is `ACTIVE_HEALTHY`,
+> not paused. The proposal below was replaced by the migration
+> `supabase/migrations/20261206120000_knowledge_editorial.sql`, tested on a
+> full local Supabase stack with real roles. See
+> `docs/qp-0202/KNOWLEDGE-INFRASTRUCTURE.md`. Still nothing applied remotely.
+
 # Supabase handoff: knowledge graph and editorial records (proposal)
 
 **Nothing here has been applied to any remote project.** The project

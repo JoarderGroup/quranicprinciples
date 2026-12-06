@@ -252,7 +252,10 @@
     "allRoots": "All roots",
     "resultsCount": "{n} recorded words",
     "noResults": "No recorded word matches. Words are added only after review, so a missing word is not yet in the library.",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "sourceDatabase": "Shown from the reviewed QP knowledge library.",
+    "sourceFallback": "The knowledge library could not be reached. These are the local records, which are not reviewed.",
+    "noReferencesYet": "No āyah references are recorded for this word yet."
   },
   "principle": {
     "label": "Qur'anic principle",
@@ -290,6 +293,7 @@
     "sampleCrumb": "Sample preview",
     "sampleBannerTitle": "Sample preview. Not a reviewed principle.",
     "sampleBannerBody": "This page shows the reading format with prototype text. The essay, the grocer's story and the depth versions are illustrative writing, not a historical account, and no scholar has reviewed them.",
-    "backToRecord": "Back to the principle record"
+    "backToRecord": "Back to the principle record",
+    "reviewedRelation": "reviewed"
   }
 }

@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { vocabulary } from "@/lib/knowledge/vocabulary";
+import { libraryWords } from "@/lib/knowledge/db";
+import DataSourceNote from "@/components/knowledge/DataSourceNote";
 import { pageMetadata } from "@/lib/seo";
 import { getPrinciple } from "@/lib/knowledge/principles";
 import { rootsOf } from "@/lib/knowledge/search";
@@ -18,7 +20,9 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
   const t = await getTranslations("knowledge");
   const tn = await getTranslations("nav");
   // Only records that exist. The count of the root stays unverified on each word page.
-  const items: IndexItem[] = vocabulary.map((w) => ({
+  const library = await libraryWords(vocabulary);
+  const words = library.value;
+  const items: IndexItem[] = words.map((w) => ({
     slug: w.slug,
     arabic: w.arabic,
     transliteration: w.transliteration,
@@ -40,7 +44,7 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
 
       <VocabularyIndex
         items={items}
-        roots={rootsOf(vocabulary)}
+        roots={rootsOf(words)}
         labels={{
           search: t("searchLabel"),
           searchHint: t("searchHint"),
@@ -56,6 +60,7 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
         }}
       />
       <p className="qp-pending mt-8 max-w-[46rem]">{t("vocabNext")}</p>
+      <DataSourceNote source={library.source} />
     </div>
   );
 }
