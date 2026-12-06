@@ -246,7 +246,13 @@
     "principleLinks": "Connections",
     "vocabFromPrinciple": "The word that names this principle",
     "quranForPrinciple": "Qur'anic references for this principle",
-    "noArticleForPrinciple": "No journal entry has been linked to this principle yet."
+    "noArticleForPrinciple": "No journal entry has been linked to this principle yet.",
+    "searchLabel": "Search in Arabic or transliteration",
+    "searchHint": "Searches only the words already recorded. Vowel marks and the article are ignored.",
+    "allRoots": "All roots",
+    "resultsCount": "{n} recorded words",
+    "noResults": "No recorded word matches. Words are added only after review, so a missing word is not yet in the library.",
+    "clearSearch": "Clear search"
   },
   "principle": {
     "label": "Qur'anic principle",

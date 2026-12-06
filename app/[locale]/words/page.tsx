@@ -1,9 +1,9 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
 import { vocabulary } from "@/lib/knowledge/vocabulary";
 import { pageMetadata } from "@/lib/seo";
-import Bidi from "@/components/arabic/Bidi";
-import Rosette from "@/components/ornament/Rosette";
+import { getPrinciple } from "@/lib/knowledge/principles";
+import { rootsOf } from "@/lib/knowledge/search";
+import VocabularyIndex, { type IndexItem } from "@/components/vocabulary/VocabularyIndex";
 import Breadcrumbs from "@/components/shell/Breadcrumbs";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -17,6 +17,17 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
   setRequestLocale(locale);
   const t = await getTranslations("knowledge");
   const tn = await getTranslations("nav");
+  // Only records that exist. The count of the root stays unverified on each word page.
+  const items: IndexItem[] = vocabulary.map((w) => ({
+    slug: w.slug,
+    arabic: w.arabic,
+    transliteration: w.transliteration,
+    root: w.root,
+    meaning: { en: w.meaning.en },
+    reviewed: w.review === "approved",
+    refs: w.references.map((r) => `${r.surah}:${r.ayah}`),
+    principles: w.relatedPrinciples.map((slug) => ({ slug, title: getPrinciple(slug)?.names.en.value ?? slug })),
+  }));
 
   return (
     <div className="wrap py-10 md:py-14">
@@ -27,24 +38,23 @@ export default async function WordsPage({ params }: { params: Promise<{ locale: 
         <p className="qp-standfirst text-muted">{t("vocabBody")}</p>
       </header>
 
-      <ol className="qp-lexicon mt-12">
-        {vocabulary.map((w) => (
-          <li key={w.id}>
-            <Link href={`/words/${w.slug}`} className="qp-lexicon-row">
-              <Rosette size={40} tone="manuscript" className="shrink-0" />
-              <Bidi className="qp-lexicon-ar font-arabic-ui">{w.arabic}</Bidi>
-              <span className="qp-lexicon-name">
-                <span className="qp-title block text-[28px]">{w.transliteration}</span>
-                <span className="block text-[15px] text-muted">{w.meaning.en}</span>
-              </span>
-              <span className="qp-lexicon-root">
-                {t("root")}: <Bidi className="font-arabic-ui">{w.root}</Bidi>
-              </span>
-              <span className="qp-status">{t(`review_${w.review === "approved" ? "reviewed" : "draft"}` as never)}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <VocabularyIndex
+        items={items}
+        roots={rootsOf(vocabulary)}
+        labels={{
+          search: t("searchLabel"),
+          searchHint: t("searchHint"),
+          root: t("root"),
+          allRoots: t("allRoots"),
+          results: t("resultsCount"),
+          none: t("noResults"),
+          reviewed: t("review_reviewed"),
+          unreviewed: t("review_draft"),
+          refs: t("references"),
+          principles: t("relatedPrinciples"),
+          clear: t("clearSearch"),
+        }}
+      />
       <p className="qp-pending mt-8 max-w-[46rem]">{t("vocabNext")}</p>
     </div>
   );

@@ -34,6 +34,7 @@ const routesFor = (locale: (typeof locales)[number]) =>
       "/words/mizan",
       "/lab/foundation",
       "/lab/directions",
+      "/lab/arabic",
     ] as const)
     : locale === "ar"
       ? (["", "/journal", "/principles", "/p/al-mizan", "/words/mizan", "/lab/foundation", "/lab/directions"] as const)
