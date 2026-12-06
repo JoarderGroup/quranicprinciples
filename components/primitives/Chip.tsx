@@ -20,7 +20,7 @@ export default function Chip({
   const tones: Record<string, string> = {
     outline: "border border-current bg-transparent",
     solid: "border border-ink bg-ink text-paper",
-    signal: "border border-signal bg-signal text-paper",
+    signal: "border border-signal-text bg-signal-text text-paper",
     disabled: "border border-rule text-muted",
     /* Active pill on an ink surface — board 02. */
     paper: "border border-paper bg-paper text-ink",

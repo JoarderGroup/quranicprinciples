@@ -129,7 +129,7 @@ export default async function SamplePreviewPage({
           {spine.map((beat) => (
             <li key={beat.n} className="border-b border-rule py-4">
               <div className="flex items-baseline gap-4">
-                <MonoLabel className="text-signal">{beat.n}</MonoLabel>
+                <MonoLabel className="text-signal-text">{beat.n}</MonoLabel>
                 <p className="font-display text-[17px] font-black tracking-[-0.02em]">
                   {beat.en}{" "}
                   <Bidi className="ms-1 font-arabic-ui text-[15px] font-bold text-deep">

@@ -13,7 +13,14 @@
   --rule: #d5cfbe; /* Hairlines, grid separators */
   --signal: #e0451f; /* Accent. Section labels, one CTA per view */
   --deep: #123b33; /* Arabic secondary, tradition register */
-  --gold: #c69749; /* Source lines, issue numbers, ornament */
+  --gold: #c69749; /* Ornament and decorative rules only (QP-0202: never text) */
+  /* QP-0202 B-05 (proposal; contract amendment pending founder approval).
+     --signal at small sizes is 3.69:1 on paper, below AA's 4.5:1. Small
+     signal-coloured TEXT uses --signal-text; --signal itself is unchanged
+     for large type, rules, focus rings and the CTA. --signal-inverse is the
+     same idea for text on --ink surfaces (which flip to bone in dark mode). */
+  --signal-text: #b33719; /* 5.35:1 on paper, 4.80:1 on paper-2 */
+  --signal-inverse: #ff5233; /* 5.94:1 on ink (contract dark signal) */
 
   /* -- Card tokens (contract §Card tokens, D10) --------------
      Share cards are fixed-identity assets — a card captured while the
@@ -68,6 +75,8 @@
   --ink: #f4f1e8;
   --signal: #ff5233;
   --deep: #3fd6bc;
+  --signal-text: #ff5233; /* 5.94:1 on dark paper */
+  --signal-inverse: #b33719; /* 5.35:1 on bone (ink surfaces invert) */
   --paper-2: color-mix(in oklab, var(--paper) 92%, var(--ink));
   --muted: color-mix(in oklab, var(--ink) 64%, var(--paper));
   --rule: color-mix(in oklab, var(--paper) 82%, var(--ink));
@@ -79,6 +88,8 @@
     --ink: #f4f1e8;
     --signal: #ff5233;
     --deep: #3fd6bc;
+    --signal-text: #ff5233;
+    --signal-inverse: #b33719;
     --paper-2: color-mix(in oklab, var(--paper) 92%, var(--ink));
     --muted: color-mix(in oklab, var(--ink) 64%, var(--paper));
     --rule: color-mix(in oklab, var(--paper) 82%, var(--ink));

@@ -37,4 +37,4 @@ Vercel by a human — never committed.
 | Supabase schema, data layer, card export | Codex |
 | AR/BN translations (`messages/*.json`) | Hermes → human review |
 
-Licence: code MIT. Editorial content all rights reserved. Fonts OFL.
+Licence: see `NOTICE.md`, which governs. No licence is granted for the code or the editorial content; the fonts in `app/fonts/` are OFL.

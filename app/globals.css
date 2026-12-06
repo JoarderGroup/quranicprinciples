@@ -10,6 +10,8 @@
   --color-muted: var(--muted);
   --color-rule: var(--rule);
   --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-inverse: var(--signal-inverse);
   --color-deep: var(--deep);
   --color-gold: var(--gold);
   --color-transparent: transparent;

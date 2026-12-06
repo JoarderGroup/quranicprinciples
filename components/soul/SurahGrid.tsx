@@ -32,7 +32,7 @@ export default async function SurahGrid() {
                 href="/p/al-mizan"
                 aria-label={`${t("coveredSquare", { surah: `${n} — ${hit.name}`, count: hit.count })}. ${t("essaysBehind")}`}
                 className={`flex size-full items-center justify-center font-mono text-[10px] ${
-                  leader ? "bg-signal text-paper" : "bg-deep text-paper"
+                  leader ? "bg-signal-text text-paper" : "bg-deep text-paper"
                 }`}
                 style={leader ? undefined : { opacity: 0.55 + 0.45 * (hit.count / max) }}
               >
