@@ -1,0 +1,266 @@
+{
+  "source": "Qp-tree-archive",
+  "revision": "data-sha256:b92769a3da021c5a81de5b476dba0c7d6dd24dcb531aa714dad3cadc9d41f6d5",
+  "sample": [
+    "c:adl",
+    "c:israf",
+    "c:khalq",
+    "c:mizan",
+    "c:qard",
+    "sc:tabari",
+    "v:2:143",
+    "v:55:7-9",
+    "v:57:25"
+  ],
+  "counts": {
+    "nodes": 11,
+    "words": 1,
+    "roots": 1,
+    "verseRefs": 3,
+    "historical": 1,
+    "edges": 10,
+    "sources": 10,
+    "nodeSources": 13,
+    "notes": 9
+  },
+  "duplicates": [],
+  "invalid": [],
+  "missingSources": [
+    "w:mizan",
+    "r:wzn",
+    "w:mizan->r:wzn:has_root",
+    "w:mizan->c:mizan:connected_to"
+  ],
+  "notImported": [
+    {
+      "id": "v:2:143",
+      "field": "arabic",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:2:143",
+      "field": "translation",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:2:143",
+      "field": "transliteration",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:2:143",
+      "field": "revelation",
+      "reason": "period label without a cited source"
+    },
+    {
+      "id": "v:55:7-9",
+      "field": "arabic",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:55:7-9",
+      "field": "translation",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:55:7-9",
+      "field": "transliteration",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:55:7-9",
+      "field": "revelation",
+      "reason": "period label without a cited source"
+    },
+    {
+      "id": "v:57:25",
+      "field": "arabic",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:57:25",
+      "field": "translation",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:57:25",
+      "field": "transliteration",
+      "reason": "āyah text is retrieved by reference only"
+    },
+    {
+      "id": "v:57:25",
+      "field": "revelation",
+      "reason": "period label without a cited source"
+    }
+  ],
+  "aiLabelled": 9,
+  "skippedEdges": [
+    {
+      "edge": "v:21:30->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:ayat->c:khalq:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:allah->c:khalq:related_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "sc:tabari->t:tabari-2-30:derived_from",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:16:43->sc:tabari:supports",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:57:25->c:nubuwwah:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:nubuwwah->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:16:90->c:adl:commands",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:ihsan->c:adl:contrasts_with",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:4:135->c:adl:commands",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:5:8->c:adl:commands",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:4:58->c:adl:commands",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:adl->c:zulm:contrasts_with",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:qist->c:adl:related_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:55:7-9->c:qist:commands",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:mas-uliyyah->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:2:143->c:ummah:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:7:31->c:israf:prohibits",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:maqasid->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "p:musa->c:adl:example_of",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:khalq->c:insan:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:adl->c:ummah:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:taqwa->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:maruf-munkar->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:2:245->c:qard:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:qard->c:riba:contrasts_with",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:qard->c:sadaqah:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:nafs->c:khalq:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:mirath->c:adl:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:21:33->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:10:5->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:jinn->c:khalq:example_of",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:36:38-40->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:16:12->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:88:17->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "v:36:33-35->c:khalq:explains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "c:rizq->c:khalq:connected_to",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "s:2->v:2:143:contains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "s:55->v:55:7-9:contains",
+      "reason": "endpoint outside the sample"
+    },
+    {
+      "edge": "s:57->v:57:25:contains",
+      "reason": "endpoint outside the sample"
+    }
+  ],
+  "conflicts": [],
+  "mode": "apply",
+  "written": {
+    "batch": "38b8a795-223b-4e87-ae94-e3b781035846",
+    "nodes": 11,
+    "edges": 10
+  }
+}
