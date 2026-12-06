@@ -1,0 +1,325 @@
+{
+  "run": "mxbxqbzb",
+  "refusals": [
+    {
+      "attempt": "anon reads ed_article",
+      "status": 401,
+      "reason": "permission denied for table ed_article"
+    },
+    {
+      "attempt": "anon reads ed_revision",
+      "status": 401,
+      "reason": "permission denied for table ed_revision"
+    },
+    {
+      "attempt": "anon reads ed_review_event",
+      "status": 401,
+      "reason": "permission denied for table ed_review_event"
+    },
+    {
+      "attempt": "anon reads ed_signed_record",
+      "status": 401,
+      "reason": "permission denied for table ed_signed_record"
+    },
+    {
+      "attempt": "anon reads role_grant",
+      "status": 401,
+      "reason": "permission denied for table role_grant"
+    },
+    {
+      "attempt": "anon reads reviewer_key",
+      "status": 401,
+      "reason": "permission denied for table reviewer_key"
+    },
+    {
+      "attempt": "anon reads actor",
+      "status": 401,
+      "reason": "permission denied for table actor"
+    },
+    {
+      "attempt": "anon reads kn_review_log",
+      "status": 401,
+      "reason": "permission denied for table kn_review_log"
+    },
+    {
+      "attempt": "anon reads agent_task",
+      "status": 401,
+      "reason": "permission denied for table agent_task"
+    },
+    {
+      "attempt": "stranger reads ed_article",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "stranger reads ed_revision",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "stranger reads kn_node?review_state=eq.unreviewed",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "agent claims human authorship",
+      "status": 400,
+      "reason": "agent submissions are recorded as ai_generated"
+    },
+    {
+      "attempt": "agent submits as someone else",
+      "status": 400,
+      "reason": "a revision is submitted under the caller's own identity"
+    },
+    {
+      "attempt": "hash that does not match the body",
+      "status": 400,
+      "reason": "new row for relation \"ed_revision\" violates check constraint \"ed_revision_check\""
+    },
+    {
+      "attempt": "agent approves",
+      "status": 400,
+      "reason": "actor does not hold an active editor role"
+    },
+    {
+      "attempt": "author approves",
+      "status": 400,
+      "reason": "editorial decisions need the editor role"
+    },
+    {
+      "attempt": "approval bound to another hash",
+      "status": 400,
+      "reason": "event is bound to a different revision (sha256 mismatch)"
+    },
+    {
+      "attempt": "editor gives religious approval",
+      "status": 400,
+      "reason": "religious decisions need the religious_reviewer role"
+    },
+    {
+      "attempt": "editor approves own revision",
+      "status": 400,
+      "reason": "nobody approves their own revision"
+    },
+    {
+      "attempt": "self-review",
+      "status": 400,
+      "reason": "a reviewer cannot review their own record"
+    },
+    {
+      "attempt": "agent reviews",
+      "status": 400,
+      "reason": "only a signed-in human reviewer can review"
+    },
+    {
+      "attempt": "author reviews",
+      "status": 400,
+      "reason": "reviewing needs the editor or religious_reviewer role"
+    },
+    {
+      "attempt": "verse node carrying text or a malformed id",
+      "status": 400,
+      "reason": "new row for relation \"kn_node\" violates check constraint \"kn_node_check\""
+    },
+    {
+      "attempt": "editor reviews a verse reference",
+      "status": 400,
+      "reason": "this record needs a religious reviewer"
+    },
+    {
+      "attempt": "editor records an approval as the reviewer",
+      "status": 400,
+      "reason": "events are recorded under the caller's own identity"
+    },
+    {
+      "attempt": "agent grants itself a role, naming the admin",
+      "status": 400,
+      "reason": "agent identities may hold only author or research_agent"
+    },
+    {
+      "attempt": "self-grant",
+      "status": 403,
+      "reason": "new row violates row-level security policy for table \"role_grant\""
+    },
+    {
+      "attempt": "admin gives an agent a reviewing role",
+      "status": 400,
+      "reason": "agent identities may hold only author or research_agent"
+    },
+    {
+      "attempt": "admin grants themself",
+      "status": 403,
+      "reason": "new row violates row-level security policy for table \"role_grant\""
+    },
+    {
+      "attempt": "non-admin creates an identity",
+      "status": 403,
+      "reason": "new row violates row-level security policy for table \"actor\""
+    },
+    {
+      "attempt": "signing key for an agent",
+      "status": 400,
+      "reason": "only a human identity can hold a signing key"
+    },
+    {
+      "attempt": "private key material",
+      "status": 400,
+      "reason": "new row for relation \"reviewer_key\" violates check constraint \"reviewer_key_public_key_check\""
+    },
+    {
+      "attempt": "agent edits agent2's task",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "agent marks its own task done",
+      "status": 400,
+      "reason": "an agent cannot mark a task done"
+    },
+    {
+      "attempt": "agent reassigns its task",
+      "status": 400,
+      "reason": "an agent may change only status and validation"
+    },
+    {
+      "attempt": "editor edits a revision",
+      "status": 403,
+      "reason": "permission denied for table ed_revision"
+    },
+    {
+      "attempt": "service role edits a revision",
+      "status": 400,
+      "reason": "ed_revision is append-only"
+    },
+    {
+      "attempt": "direct review-state write",
+      "status": 400,
+      "reason": "review state changes only through review_knowledge()"
+    },
+    {
+      "attempt": "review with a stale hash",
+      "status": 400,
+      "reason": "record changed since it was read (hash mismatch); re-read and review again"
+    },
+    {
+      "attempt": "editor deletes event",
+      "status": 403,
+      "reason": "permission denied for table ed_review_event"
+    },
+    {
+      "attempt": "admin deletes event",
+      "status": 403,
+      "reason": "permission denied for table ed_review_event"
+    },
+    {
+      "attempt": "service role deletes event",
+      "status": 403,
+      "reason": "permission denied for table ed_review_event"
+    },
+    {
+      "attempt": "service role rewrites event",
+      "status": 400,
+      "reason": "ed_review_event is append-only"
+    },
+    {
+      "attempt": "service role deletes the review log",
+      "status": 403,
+      "reason": "permission denied for table kn_review_log"
+    },
+    {
+      "attempt": "service role deletes a grant",
+      "status": 403,
+      "reason": "permission denied for table role_grant"
+    },
+    {
+      "attempt": "revoked reviewer approves",
+      "status": 400,
+      "reason": "actor does not hold an active religious_reviewer role"
+    },
+    {
+      "attempt": "reviewer un-revokes",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "even the admin cannot un-revoke (a new grant is needed)",
+      "status": 400,
+      "reason": "a revoked grant is final; create a new grant instead"
+    },
+    {
+      "attempt": "revoked reviewer reviews knowledge",
+      "status": 400,
+      "reason": "staff only"
+    },
+    {
+      "attempt": "agent stores a signed record",
+      "status": 400,
+      "reason": "only a human publisher stores signed records"
+    },
+    {
+      "attempt": "editor (not publisher) stores one",
+      "status": 400,
+      "reason": "only a human publisher stores signed records"
+    },
+    {
+      "attempt": "second genesis (fork)",
+      "status": 409,
+      "reason": "duplicate key value violates unique constraint \"ed_signed_record_one_genesis\""
+    },
+    {
+      "attempt": "two successors (fork)",
+      "status": 409,
+      "reason": "duplicate key value violates unique constraint \"ed_signed_record_one_successor\""
+    },
+    {
+      "attempt": "predecessor that does not exist",
+      "status": 400,
+      "reason": "previous record is not a stored record for the same file"
+    },
+    {
+      "attempt": "agent publishes a journal entry",
+      "status": 200,
+      "reason": "no rows visible or affected (RLS)"
+    },
+    {
+      "attempt": "anon inserts",
+      "status": 401,
+      "reason": "permission denied for table kn_node"
+    },
+    {
+      "attempt": "anon updates",
+      "status": 401,
+      "reason": "permission denied for table kn_node"
+    },
+    {
+      "attempt": "anon deletes",
+      "status": 401,
+      "reason": "permission denied for table kn_node"
+    },
+    {
+      "attempt": "anon calls review",
+      "status": 401,
+      "reason": "permission denied for function review_knowledge"
+    },
+    {
+      "attempt": "anon calls rollback",
+      "status": 401,
+      "reason": "permission denied for function rollback_import"
+    },
+    {
+      "attempt": "role-less user inserts",
+      "status": 403,
+      "reason": "new row violates row-level security policy for table \"kn_node\""
+    },
+    {
+      "attempt": "editor deletes knowledge",
+      "status": 403,
+      "reason": "permission denied for table kn_node"
+    },
+    {
+      "attempt": "agent rolls back an import",
+      "status": 400,
+      "reason": "administrator or the operator (service role) only"
+    }
+  ]
+}

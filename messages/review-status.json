@@ -258,7 +258,11 @@
     "graph.title",
     "graph.body",
     "graph.soon",
-    "graph.diagramAlt"
+    "graph.diagramAlt",
+    "principle.reviewedRelation",
+    "knowledge.sourceDatabase",
+    "knowledge.sourceFallback",
+    "knowledge.noReferencesYet"
   ],
   "bn": [
     "shell.skipToContent",
@@ -518,6 +522,10 @@
     "graph.title",
     "graph.body",
     "graph.soon",
-    "graph.diagramAlt"
+    "graph.diagramAlt",
+    "principle.reviewedRelation",
+    "knowledge.sourceDatabase",
+    "knowledge.sourceFallback",
+    "knowledge.noReferencesYet"
   ]
 }

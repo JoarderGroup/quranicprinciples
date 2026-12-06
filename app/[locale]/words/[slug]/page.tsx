@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getWord, vocabulary } from "@/lib/knowledge/vocabulary";
+import { libraryWord } from "@/lib/knowledge/db";
+import DataSourceNote from "@/components/knowledge/DataSourceNote";
 import { relationsFrom, relationsTo, summarize } from "@/lib/knowledge/relations";
 import type { EntitySummary } from "@/lib/knowledge/types";
 import { getPublishedJournalEntries } from "@/lib/journal/content";
@@ -20,14 +22,15 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  const w = getWord(slug);
+  const view = await libraryWord(slug, getWord(slug));
+  const w = view.value;
   if (!w) return { title: "Vocabulary" };
   return pageMetadata({
     locale,
     path: `/words/${slug}`,
     title: `${w.transliteration} (${w.meaning.en})`,
     description: `The Qur'anic word ${w.transliteration}, root ${w.root}: meanings, references and related principles.`,
-    index: w.review === "approved",
+    index: view.source === "database" && w.review === "approved",
   });
 }
 
@@ -41,7 +44,8 @@ function corpusRoot(root: string) {
 export default async function WordPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const w = getWord(slug);
+  const view = await libraryWord(slug, getWord(slug));
+  const w = view.value;
   if (!w) notFound();
   const t = await getTranslations("knowledge");
   const tn = await getTranslations("nav");
@@ -54,7 +58,7 @@ export default async function WordPage({ params }: { params: Promise<{ locale: s
   const articles = relationsTo(ref, entries).filter((r) => r.from.kind === "article").map((r) => summarize(r.from, entries)).filter(Boolean) as EntitySummary[];
   const first = w.references[0];
   const last = w.references[w.references.length - 1];
-  const contiguous = w.references.every((r, i) => r.surah === first.surah && r.ayah === first.ayah + i);
+  const contiguous = w.references.length > 0 && w.references.every((r, i) => r.surah === first.surah && r.ayah === first.ayah + i);
   const corpus = corpusRoot(w.root);
 
   return (
@@ -99,7 +103,9 @@ export default async function WordPage({ params }: { params: Promise<{ locale: s
             <h2 id="appears" className="qp-kicker">{t("appearsIn")}</h2>
             <div className="qp-ayah-quote mt-4">
               <div>
-                {contiguous ? (
+                {w.references.length === 0 ? (
+                  <p className="qp-pending">{t("noReferencesYet")}</p>
+                ) : contiguous ? (
                   <Ayah
                     surah={first.surah}
                     from={first.ayah}
@@ -176,6 +182,7 @@ export default async function WordPage({ params }: { params: Promise<{ locale: s
           </section>
         </div>
       </section>
+      <DataSourceNote source={view.source} />
     </div>
   );
 }

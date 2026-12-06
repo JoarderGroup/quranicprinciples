@@ -78,7 +78,7 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.ed_record_kind as enum ('publish', 'correct', 'withdraw');
+  create type public.ed_record_kind as enum ('publish', 'correction', 'withdraw');
 exception when duplicate_object then null; end $$;
 
 -- ---------------------------------------------------------------------------
@@ -626,7 +626,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 create table if not exists public.ed_article (
   id uuid primary key default gen_random_uuid(),
-  path text not null unique check (path ~ '^content/journal/[a-z0-9/_-]+\.mdx?$'),
+  path text not null unique check (path ~ '^content/journal/(published|drafts)/[a-z0-9-]+\.md$'),
   slug text not null check (slug ~ '^[a-z0-9-]{1,120}$'),
   series_id uuid references public.journal_series(id) on delete restrict,
   journal_entry_id uuid references public.journal_entry(id) on delete restrict,
@@ -675,9 +675,18 @@ create table if not exists public.ed_signed_record (
   kind public.ed_record_kind not null,
   record jsonb not null,
   record_digest text not null unique,
+  -- Chain fields, read from the signed record itself so they cannot disagree.
+  path text generated always as (record->>'path') stored,
+  previous text generated always as (record->>'previous') stored,
   stored_by uuid not null references public.actor(id) on delete restrict,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  check (record->>'kind' = kind::text),
+  check (path ~ '^content/journal/published/[a-z0-9-]+\.md$'),
+  check (previous is null or previous ~ '^[0-9a-f]{64}$')
 );
+-- One genesis per file, and one successor per record: no forks.
+create unique index if not exists ed_signed_record_one_genesis on public.ed_signed_record(path) where previous is null;
+create unique index if not exists ed_signed_record_one_successor on public.ed_signed_record(previous) where previous is not null;
 
 create index if not exists ed_revision_article_idx on public.ed_revision(article_id);
 create index if not exists ed_review_event_revision_idx on public.ed_review_event(revision_id);
@@ -752,6 +761,18 @@ begin
   end if;
   if new.record_digest !~ '^[0-9a-f]{64}$' then
     raise exception 'record_digest must be a sha256 hex digest';
+  end if;
+  -- The predecessor must be a stored record for the same file.
+  if new.record->>'previous' is not null and not exists (
+       select 1 from public.ed_signed_record p
+       where p.record_digest = new.record->>'previous' and p.path = new.record->>'path') then
+    raise exception 'previous record is not a stored record for the same file';
+  end if;
+  -- Bound to the revision it signs, when one is given.
+  if new.revision_id is not null and not exists (
+       select 1 from public.ed_revision r join public.ed_article a on a.id = r.article_id
+       where r.id = new.revision_id and r.sha256 = new.record->>'sha256' and a.path = new.record->>'path') then
+    raise exception 'signed record does not match the revision''s file and hash';
   end if;
   return new;
 end $$;

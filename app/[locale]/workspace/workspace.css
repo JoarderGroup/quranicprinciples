@@ -1,0 +1,59 @@
+/* QP-0202 editorial workspace prototype. Tokens only; no new colours.
+ * A working surface: ink on bone, hairline rules, recessed panels. Signal and
+ * gold are not used for text here. */
+.ws { color: var(--ink); }
+.ws code { overflow-wrap: anywhere; }
+.ws a { text-decoration: underline; text-underline-offset: 3px; }
+.ws a:focus-visible, .ws button:focus-visible, .ws .ws-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ws-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.ws-grid-2 { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .ws-grid { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .ws-grid-2 { grid-template-columns: 1fr 1fr; }
+}
+
+.ws-card { border: 1px solid var(--rule); background: var(--paper); padding: 20px; }
+.ws-h2 { font-family: var(--ff-display); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+.ws-h3 { font-family: var(--ff-display); font-weight: 700; font-size: 16px; }
+.ws-note { border-inline-start: 3px solid var(--ink); padding: 8px 14px; background: var(--paper-2); font-size: 15px; line-height: 1.6; }
+
+.ws-banner { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--ink); background: var(--paper-2); font-size: 15px; }
+.ws-banner-err { border-width: 2px; font-weight: 600; }
+
+.ws-queue-item { display: block; padding: 10px 12px; border: 1px solid var(--rule); text-decoration: none !important; color: var(--ink); }
+.ws-queue-item:hover { background: var(--paper-2); }
+.ws-queue-item[aria-current="true"] { border: 2px solid var(--ink); background: var(--paper-2); }
+
+.ws-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 15px; }
+.ws-dl dt { font-weight: 600; }
+
+.ws-checks { display: grid; gap: 6px; font-size: 15px; }
+.ws-checks li { display: flex; gap: 10px; align-items: baseline; }
+.ws-mark { display: inline-block; width: 1.2em; text-align: center; font-weight: 700; }
+.ws-checks li[data-ok="false"] { color: var(--muted); }
+.ws-checks li[data-ok="false"] .ws-mark { color: var(--ink); }
+
+.ws-diff {
+  font-family: var(--ff-mono); font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--paper-2); border: 1px solid var(--rule); padding: 12px;
+}
+.ws-diff ins { display: block; text-decoration: none; font-weight: 700; border-inline-start: 3px solid var(--deep); padding-inline-start: 6px; }
+.ws-diff del { display: block; text-decoration: line-through; border-inline-start: 3px dashed var(--ink); padding-inline-start: 6px; }
+.ws-diff span { display: block; padding-inline-start: 9px; }
+
+.ws-timeline { display: grid; gap: 12px; font-size: 15px; line-height: 1.55; border-inline-start: 1px solid var(--rule); padding-inline-start: 14px; }
+
+.ws-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.ws-table th { text-align: start; font-weight: 700; border-bottom: 2px solid var(--ink); padding: 6px 8px; }
+.ws-table td { vertical-align: top; border-bottom: 1px solid var(--rule); padding: 8px; }
+
+.ws-input { border: 1px solid var(--ink); background: var(--paper); padding: 8px 10px; font: inherit; color: var(--ink); }
+.ws-button { justify-self: start; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); padding: 8px 16px; font-weight: 600; cursor: pointer; }
+.ws-button:hover { background: var(--deep); border-color: var(--deep); }
+.ws-button-quiet { background: transparent; color: var(--ink); }
+.ws-button-quiet:hover { background: var(--paper-2); color: var(--ink); border-color: var(--ink); }
+.ws-button-small { padding: 4px 10px; font-size: 13px; }

@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import type { PrincipleRecord } from "@/lib/knowledge/principles";
+import type { PrincipleRecord, ProposedConcept } from "@/lib/knowledge/principles";
+import type { DataSource } from "@/lib/knowledge/db";
+import DataSourceNote from "@/components/knowledge/DataSourceNote";
 import type { EntitySummary } from "@/lib/knowledge/types";
 import { getWord } from "@/lib/knowledge/vocabulary";
 import Ayah from "@/components/arabic/Ayah";
@@ -28,9 +30,14 @@ function url(r: { surah: number; from: number; to?: number }) {
 export default async function PrincipleTemplate({
   record,
   articles,
+  reviewedConcepts = [],
+  dataSource = "local",
 }: {
   record: PrincipleRecord;
   articles: EntitySummary[];
+  /** QP-0202: relations a human reviewed in the knowledge library. */
+  reviewedConcepts?: (ProposedConcept & { basis: string })[];
+  dataSource?: DataSource;
 }) {
   const t = await getTranslations("principle");
   const tn = await getTranslations("nav");
@@ -209,8 +216,20 @@ export default async function PrincipleTemplate({
           <RelatedGroup id="p-articles" title={tf("relatedArticles")} entities={articles} empty={tk("noArticleForPrinciple")} />
           <section aria-labelledby="p-concepts" className="qp-related-group">
             <h3 id="p-concepts" className="qp-kicker">{t("relatedConcepts")}</h3>
+            {reviewedConcepts.length > 0 && (
+              <ul className="qp-reading-list" data-review="reviewed">
+                {reviewedConcepts.map((c) => (
+                  <li key={`r-${c.graphId}`} data-confidence={c.confidence}>
+                    {c.title}{" "}
+                    <span className="text-[13px] text-muted">
+                      ({t(`rel_${c.relation}`)}, {t("reviewedRelation")})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {record.proposedConcepts.length === 0 ? (
-              <p className="mt-3 text-[14px] text-muted">{t("notYet")}</p>
+              reviewedConcepts.length === 0 && <p className="mt-3 text-[14px] text-muted">{t("notYet")}</p>
             ) : (
               <>
                 <p className="mt-2 text-[13px] leading-[1.5] text-muted">{t("conceptsProposed")}</p>
@@ -243,6 +262,7 @@ export default async function PrincipleTemplate({
           </section>
         </div>
       </section>
+      <DataSourceNote source={dataSource} />
     </div>
   );
 }
