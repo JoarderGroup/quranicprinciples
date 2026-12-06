@@ -12,6 +12,16 @@ export const archivo = localFont({
   variable: "--font-archivo",
 });
 
+/* QP-0203 proposal (F-02): EB Garamond for long-form reading. Latin
+ * subset of the OFL variable font, converted to WOFF2 (161 KB). */
+export const ebGaramond = localFont({
+  src: "./fonts/EBGaramond-var.woff2",
+  weight: "400 800",
+  display: "swap",
+  preload: false,
+  variable: "--font-eb-garamond",
+});
+
 export const instrumentSerif = localFont({
   src: [
     { path: "./fonts/InstrumentSerif-Regular.woff2", weight: "400", style: "normal" },
@@ -65,6 +75,7 @@ export const jetbrainsMono = localFont({
 });
 
 export const fontClassNames = [
+  ebGaramond.variable,
   archivo.variable,
   instrumentSerif.variable,
   amiriQuran.variable,

@@ -22,7 +22,7 @@ const locales = ["en", "ar"] as const;
 // (no Arabic entries, not linked from the Arabic site), so it is not a route to audit here.
 const routesFor = (locale: (typeof locales)[number]) =>
   locale === "en"
-    ? (["", "/journal", "/lab/foundation", "/lab/directions"] as const)
+    ? (["", "/journal", "/journal/soul/the-hour-when-the-sky-descends", "/lab/foundation", "/lab/directions"] as const)
     : (["", "/lab/foundation", "/lab/directions"] as const);
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
