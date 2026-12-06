@@ -158,10 +158,17 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ l
             </div>
             <div>
               <dt>{t("reviewer")}</dt>
-              <dd lang={entry.reviewer ? "en" : undefined} data-state={entry.reviewer ? "reviewed" : "not-reviewed"}>
-                {entry.reviewer ?? t("notReviewed")}
+              {/* From the signed publication record only, never frontmatter. */}
+              <dd lang={entry.signedReview ? "en" : undefined} data-state={entry.signedReview ? "reviewed" : "not-reviewed"}>
+                {entry.signedReview?.editor ?? t("notReviewed")}
               </dd>
             </div>
+            {entry.signedReview?.religious && (
+              <div>
+                <dt>{t("religiousReviewer")}</dt>
+                <dd lang="en" data-state="religious-reviewed">{entry.signedReview.religious}</dd>
+              </div>
+            )}
             {entry.date && (
               <div>
                 <dt>{t("published")}</dt>

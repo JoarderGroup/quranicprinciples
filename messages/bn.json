@@ -183,7 +183,8 @@
     "principleSampleNotice": "Sample principle. The essay, the incident, the spine and the counts on this page are prototype text written to test the format. They have not been reviewed and are not presented as fact. Only the āyāt, fetched by reference, are source text.",
     "hadithCited": "Hadith cited in this essay",
     "journalNoneTitle": "No Journal entries are published yet.",
-    "journalNoneBody": "An entry appears here only after an editor and a religious reviewer have signed its publication record."
+    "journalNoneBody": "An entry appears here only after an editor and a religious reviewer have signed its publication record.",
+    "religiousReviewer": "Religious review"
   },
   "newsletter": {
     "label": "Newsletter",

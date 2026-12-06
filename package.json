@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:test": "QP_EDITORIAL_TEST_KEYS=1 next build",
+    "build:test": "QP_EDITORIAL_ROOT_KEYS=$(node -p \"require('./tests/fixtures/editorial/test-root.json').publicKey\") next build",
     "editorial:status": "node scripts/editorial/publication.mjs status",
     "start": "next start",
     "lint": "next lint",

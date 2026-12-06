@@ -67,3 +67,9 @@ test("content contract: a packet cannot name its own reviewer", () => {
   p.reviewer = "Any Name";
   assert.match(validatePacket(p).errors.join("\n"), /reviewer: must be null/);
 });
+
+test("content contract: a spaced or curly-apostrophe Qur'an citation is still reconciled", () => {
+  const p = clone();
+  p.entries[0].body_md += "\n\nA synthetic sentence. **( Qur’an 2:286 )**";
+  assert.match(validatePacket(p).errors.join("\n"), /ayah_refs: body cites Qur'an 2:286/);
+});

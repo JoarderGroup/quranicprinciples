@@ -1,28 +1,41 @@
 /**
  * Negative tests for the publication gate (QP-0203 editorial enforcement).
  * Every way an agent could try to publish by editing repository files must
- * leave the page withheld; only records signed by trusted human keys count.
+ * leave the page withheld; only records signed by root-endorsed human keys,
+ * chained per file, count.
  */
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 
-import { eligibility, signRecord, type PublicationRecord, type TrustedKey } from "@/lib/editorial/publication";
-import { contentDigest } from "@/lib/editorial/publication";
-import { getPublishedJournalEntries, journalPublicationReport } from "@/lib/journal/content";
+import {
+  contentDigest,
+  eligibility,
+  endorseKey,
+  endorsedKeys,
+  recordDigest,
+  signRecord,
+  type PublicationRecord,
+  type TrustedKey,
+} from "@/lib/editorial/publication";
+import { editorialRegister, getPublishedJournalEntries, journalPublicationReport } from "@/lib/journal/content";
 import { notesFor, parseBlock, parseCitation } from "@/lib/journal/citations";
-import { digest as scriptDigest, signedPayload as scriptPayload } from "../../scripts/editorial/publication.mjs";
+import { digest as scriptDigest, keyPayload as scriptKeyPayload, recordDigest as scriptRecordDigest, signedPayload as scriptPayload } from "../../scripts/editorial/publication.mjs";
 
-function person(keyId: string, roles: TrustedKey["roles"]) {
+const der = (k: crypto.KeyObject) => k.export({ format: "der", type: "spki" }).toString("base64");
+const root = crypto.generateKeyPairSync("ed25519");
+const ROOT = der(root.publicKey);
+
+function person(keyId: string, holder: string, roles: TrustedKey["roles"], by = root.privateKey, rootPub = ROOT) {
   const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
-  const key: TrustedKey = { keyId, holder: keyId, roles, publicKey: publicKey.export({ format: "der", type: "spki" }).toString("base64") };
+  const key = endorseKey({ keyId, holder, roles, publicKey: der(publicKey), revoked: null }, rootPub, by);
   return { key, privateKey };
 }
-const publisher = person("pub", ["publisher", "editor"]);
-const scholar = person("rel", ["religious_reviewer"]);
-const outsider = person("agent", ["publisher", "religious_reviewer"]); // never in the register
-const keys = [publisher.key, scholar.key];
+const publisher = person("pub", "Editor Name", ["publisher", "editor"]);
+const scholar = person("rel", "Scholar Name", ["religious_reviewer"]);
+const register = [publisher.key, scholar.key];
+const keys = endorsedKeys(register, [ROOT]);
 
 const PATH = "content/journal/published/x.md";
 const SOURCE = "---\nstatus: published\nslug: x\n---\nBody **(Qur'an 1:1)**\n";
@@ -34,21 +47,25 @@ function base(over: Partial<PublicationRecord> = {}): Omit<PublicationRecord, "s
     sha256: contentDigest(SOURCE),
     date: "2026-12-05",
     summary: "s",
-    editorialReview: { by: "Editor", date: "2026-12-05" },
-    religiousReview: { by: "Scholar", date: "2026-12-05" },
+    editorialReview: { by: "Editor Name", date: "2026-12-05" },
+    religiousReview: { by: "Scholar Name", date: "2026-12-05" },
+    previous: null,
     ...over,
   };
 }
 function fullySigned(over: Partial<PublicationRecord> = {}) {
   return signRecord(signRecord(base(over), "pub", publisher.privateKey), "rel", scholar.privateKey);
 }
-const gate = (records: PublicationRecord[], source = SOURCE, path = PATH, status = "published") =>
-  eligibility({ path, source, status, records, keys, religiousReviewRequired: true });
+function after(prev: PublicationRecord, over: Partial<PublicationRecord> = {}) {
+  return fullySigned({ previous: recordDigest(prev), ...over });
+}
+const gate = (records: unknown[], source = SOURCE, path = PATH, status = "published", k: TrustedKey[] = keys) =>
+  eligibility({ path, source, status, records, keys: k, religiousReviewRequired: true });
 
-test("a human-signed record for the exact bytes publishes", () => {
+test("a chained record signed by two endorsed humans for the exact bytes publishes", () => {
   const r = gate([fullySigned()]);
   assert.deepEqual(r.reasons, []);
-  assert.equal(r.publishable, true);
+  assert.deepEqual(r.review, { editor: "Editor Name", religious: "Scholar Name", date: "2026-12-05" });
 });
 
 test("status: published alone does not publish", () => {
@@ -56,30 +73,64 @@ test("status: published alone does not publish", () => {
 });
 
 test("an agent-written record with a status field and no signature is ignored", () => {
-  const r = gate([{ ...base(), status: "published", signatures: [] } as unknown as PublicationRecord]);
+  const r = gate([{ ...base(), status: "published", signatures: [] }]);
   assert.equal(r.publishable, false);
-  assert.match(r.reasons.join(" "), /no valid signature/);
 });
 
-test("supplying an owner role in the record grants nothing", () => {
-  const forged = signRecord(base({ role: "owner", actor: "owner", roles: ["publisher"] } as never), "agent", outsider.privateKey);
-  assert.equal(gate([forged]).publishable, false);
+test("a key an agent adds to the register without a root endorsement counts for nothing", () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+  const rogue: TrustedKey = { keyId: "agent", holder: "Editor Name", roles: ["publisher", "religious_reviewer"], publicKey: der(publicKey), endorsement: null };
+  assert.equal(endorsedKeys([...register, rogue], [ROOT]).some((k) => k.keyId === "agent"), false);
+  const rec = signRecord(base(), "agent", privateKey);
+  assert.equal(gate([rec], SOURCE, PATH, "published", endorsedKeys([...register, rogue], [ROOT])).publishable, false);
+});
+
+test("a key endorsed by a root the deployment does not trust counts for nothing", () => {
+  const otherRoot = crypto.generateKeyPairSync("ed25519");
+  const rogue = person("agent", "Editor Name", ["publisher"], otherRoot.privateKey, der(otherRoot.publicKey));
+  assert.equal(endorsedKeys([rogue.key], [ROOT]).length, 0);
+});
+
+test("a build with no root configured trusts nothing", () => {
+  assert.equal(endorsedKeys(register, []).length, 0);
+  assert.match(gate([fullySigned()], SOURCE, PATH, "published", []).reasons.join(" "), /no endorsed signing keys/);
+});
+
+test("editing an endorsed entry (roles, holder) breaks its endorsement", () => {
+  const widened = { ...scholar.key, roles: ["religious_reviewer", "publisher"] as TrustedKey["roles"] };
+  assert.equal(endorsedKeys([publisher.key, widened], [ROOT]).some((k) => k.keyId === "rel"), false);
+});
+
+test("one key registered twice under two ids counts for neither", () => {
+  const twin = { ...publisher.key, keyId: "pub2" };
+  assert.equal(endorsedKeys([publisher.key, twin, scholar.key], [ROOT]).filter((k) => k.publicKey === publisher.key.publicKey).length, 0);
+});
+
+test("supplying an owner role or religiousReviewDone in a record grants nothing", () => {
+  const r = gate([signRecord(base({ role: "owner", religiousReviewDone: true } as never), "pub", publisher.privateKey)]);
+  assert.equal(r.publishable, false);
+  assert.match(r.reasons.join(" "), /second, different key/);
 });
 
 test("a key id that claims a trusted holder but signs with another key fails", () => {
-  const forged = signRecord(base(), "pub", outsider.privateKey);
-  assert.equal(gate([forged]).publishable, false);
+  const { privateKey } = crypto.generateKeyPairSync("ed25519");
+  assert.equal(gate([signRecord(signRecord(base(), "pub", privateKey), "rel", scholar.privateKey)]).publishable, false);
 });
 
-test("religiousReviewDone: true is not religious review", () => {
-  const r = gate([signRecord(base({ religiousReviewDone: true } as never), "pub", publisher.privateKey)]);
-  assert.equal(r.publishable, false);
-  assert.match(r.reasons.join(" "), /religious_reviewer role/);
+test("one person holding both roles cannot satisfy both signatures", () => {
+  const both = person("both", "Same Person", ["publisher", "religious_reviewer"]);
+  const k = endorsedKeys([both.key], [ROOT]);
+  const rec = signRecord(base({ editorialReview: { by: "Same Person", date: "2026-12-05" }, religiousReview: { by: "Same Person", date: "2026-12-05" } }), "both", both.privateKey);
+  assert.equal(gate([rec], SOURCE, PATH, "published", k).publishable, false);
+});
+
+test("reviewer names must be the holders of the keys that signed", () => {
+  const r = gate([fullySigned({ religiousReview: { by: "Someone Else", date: "2026-12-05" } })]);
+  assert.match(r.reasons.join(" "), /religiousReview.by must be the holder/);
 });
 
 test("moving a file into published/ without its own record withholds it", () => {
-  const r = gate([fullySigned()], SOURCE, "content/journal/published/moved.md");
-  assert.equal(r.publishable, false);
+  assert.equal(gate([fullySigned()], SOURCE, "content/journal/published/moved.md").publishable, false);
 });
 
 test("a draft status withholds even a signed file", () => {
@@ -88,54 +139,93 @@ test("a draft status withholds even a signed file", () => {
 
 test("any edit after signing makes the approval stale", () => {
   const r = gate([fullySigned()], SOURCE.replace("Body", "Body, edited"));
-  assert.equal(r.publishable, false);
   assert.match(r.reasons.join(" "), /stale/);
 });
 
 test("editing a signed record's fields breaks its signature", () => {
-  const rec = fullySigned();
-  const tampered = { ...rec, path: "content/journal/published/other.md" };
+  const tampered = { ...fullySigned(), path: "content/journal/published/other.md" };
   assert.equal(gate([tampered], SOURCE, "content/journal/published/other.md").publishable, false);
 });
 
-test("a revoked key no longer counts", () => {
-  const r = eligibility({ path: PATH, source: SOURCE, status: "published", records: [fullySigned()], keys: [{ ...publisher.key, revoked: "2026-12-06" }, scholar.key], religiousReviewRequired: true });
-  assert.equal(r.publishable, false);
+test("malformed values (non-finite numbers, wrong types, unknown kinds) are rejected", () => {
+  const rec = fullySigned();
+  assert.equal(gate([{ ...rec, editorialReview: { by: 1e999, date: "2026-12-05" } }]).publishable, false);
+  assert.equal(gate([{ ...rec, kind: "approve" }]).publishable, false);
+  assert.equal(gate([{ ...rec, sha256: "x" }]).publishable, false);
 });
 
-test("a signed withdrawal takes the page down; a later signed correction restores it", () => {
-  const withdraw = fullySigned({ kind: "withdraw", date: "2026-12-06" });
-  assert.equal(gate([fullySigned(), withdraw]).publishable, false);
-  const corrected = "---\nstatus: published\nslug: x\n---\nBody, corrected **(Qur'an 1:1)**\n";
-  const correction = fullySigned({ kind: "correction", sha256: contentDigest(corrected), summary: "Fixed a reference" });
-  const r = gate([fullySigned(), withdraw, correction], corrected);
+test("a withdrawal cannot be undone by reordering records", () => {
+  const first = fullySigned();
+  const withdraw = after(first, { kind: "withdraw", date: "2026-12-06", religiousReview: null, editorialReview: { by: "Editor Name", date: "2026-12-06" } });
+  assert.equal(gate([first, withdraw]).publishable, false);
+  assert.equal(gate([withdraw, first]).publishable, false, "order in the file does not matter: the chain decides");
+});
+
+test("an old approval re-added after a withdrawal is off the chain and ignored", () => {
+  const first = fullySigned();
+  const withdraw = after(first, { kind: "withdraw", date: "2026-12-06", religiousReview: null, editorialReview: { by: "Editor Name", date: "2026-12-06" } });
+  const copy = { ...first };
+  assert.equal(gate([first, withdraw, copy]).publishable, false);
+});
+
+test("a fork (two records after the same predecessor) withholds the page", () => {
+  const first = fullySigned();
+  const a = after(first, { kind: "correction", summary: "a" });
+  const b = after(first, { kind: "correction", summary: "b" });
+  assert.match(gate([first, a, b]).reasons.join(" "), /forks/);
+});
+
+test("a signed correction after a withdrawal restores the page, with full history", () => {
+  const first = fullySigned();
+  const withdraw = after(first, { kind: "withdraw", date: "2026-12-06", religiousReview: null, editorialReview: { by: "Editor Name", date: "2026-12-06" } });
+  const corrected = SOURCE.replace("Body", "Body, corrected");
+  const correction = after(withdraw, { kind: "correction", sha256: contentDigest(corrected), date: "2026-12-07" });
+  const r = gate([first, withdraw, correction], corrected);
   assert.equal(r.publishable, true);
-  assert.equal(r.history.length, 3, "history keeps every signed record (auditable corrections)");
+  assert.equal(r.history.length, 3);
 });
 
-test("the signing script and the site agree on the signed bytes", () => {
+test("revocation is dated: records signed on or after it stop counting", () => {
+  const revoked = endorsedKeys(
+    [endorseKey({ ...publisher.key, revoked: "2026-12-05" }, ROOT, root.privateKey), scholar.key].map((k) => {
+      const { endorsement: _e, ...rest } = k;
+      return k.keyId === "pub" ? k : endorseKey(rest, ROOT, root.privateKey);
+    }),
+    [ROOT],
+  );
+  assert.equal(gate([fullySigned()], SOURCE, PATH, "published", revoked).publishable, false);
+  const older = fullySigned({ date: "2026-12-04", editorialReview: { by: "Editor Name", date: "2026-12-04" } });
+  assert.equal(gate([older], SOURCE, PATH, "published", revoked).publishable, true);
+});
+
+test("the signing script and the site agree on every signed byte", () => {
   const rec = base();
   assert.equal(scriptDigest(SOURCE), contentDigest(SOURCE));
+  assert.deepEqual(scriptKeyPayload(publisher.key), scriptKeyPayload(publisher.key));
   const sig = crypto.sign(null, scriptPayload(rec), publisher.privateKey).toString("base64");
-  const withScholar = signRecord({ ...rec, signatures: [{ keyId: "pub", signature: sig }] }, "rel", scholar.privateKey);
-  assert.equal(gate([withScholar]).publishable, true);
+  const signed = signRecord({ ...rec, signatures: [{ keyId: "pub", signature: sig }] }, "rel", scholar.privateKey);
+  assert.equal(gate([signed]).publishable, true);
+  assert.equal(scriptRecordDigest(signed), recordDigest(signed));
 });
 
-test("the repository has no trusted keys yet, so nothing is public by default", () => {
-  delete process.env.QP_EDITORIAL_TEST_KEYS;
-  assert.deepEqual(JSON.parse(fs.readFileSync("content/editorial/trusted-keys.json", "utf8")), []);
+test("without a root in the environment, nothing in the repository is public", () => {
+  const { keys: k } = editorialRegister({});
+  assert.equal(k.length, 0);
+  delete process.env.QP_EDITORIAL_ROOT_KEYS;
   assert.equal(getPublishedJournalEntries().length, 0);
   const tahajjud = journalPublicationReport().find((r) => r.slug === "the-hour-when-the-sky-descends");
   assert.equal(tahajjud?.eligibility.publishable, false);
 });
 
-test("test keys work only in a local test build, never on Vercel", () => {
-  process.env.QP_EDITORIAL_TEST_KEYS = "1";
-  assert.equal(getPublishedJournalEntries().length, 1);
-  process.env.VERCEL = "1";
-  assert.equal(getPublishedJournalEntries().length, 0);
-  delete process.env.VERCEL;
-  delete process.env.QP_EDITORIAL_TEST_KEYS;
+test("the synthetic test root publishes the fixture locally and refuses hosted builds", () => {
+  const testRoot = JSON.parse(fs.readFileSync("tests/fixtures/editorial/test-root.json", "utf8")).publicKey;
+  process.env.QP_EDITORIAL_ROOT_KEYS = testRoot;
+  const entries = getPublishedJournalEntries();
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].signedReview?.editor, "Test Publisher (synthetic)");
+  assert.throws(() => editorialRegister({ QP_EDITORIAL_ROOT_KEYS: testRoot, VERCEL: "1" }), /test root/);
+  assert.throws(() => editorialRegister({ QP_EDITORIAL_ROOT_KEYS: testRoot, VERCEL_ENV: "preview" }), /test root/);
+  delete process.env.QP_EDITORIAL_ROOT_KEYS;
 });
 
 /* -- Citation targeting (Codex review of #15) ----------------------------- */
@@ -172,4 +262,17 @@ test("a hadith note links only to the exact collection and number", () => {
   assert.equal(h?.kind === "hadith" && h.url, undefined);
   const exact = parseCitation("*Sahih Muslim*, no. 758", refs);
   assert.equal(exact?.kind === "hadith" && exact.url, "https://sunnah.com/muslim:758");
+});
+
+test("a curly apostrophe or a spaced citation cannot slip a quotation through", () => {
+  assert.equal(parseBlock(`> "Synthetic quotation." **(Qur’an 17:79)**`).kind, "held-quote");
+  assert.equal(parseBlock(`> "Synthetic quotation." **( Qur'an 17:79)**`).kind, "held-quote");
+});
+
+test("hadith links match letter suffixes exactly", () => {
+  const refs = [{ label: "Sahih Muslim, no. 758b — x", url: "https://example.org/758b" }];
+  const a = parseCitation("*Sahih Muslim*, no. 758a", refs);
+  assert.equal(a?.kind === "hadith" && a.url, undefined);
+  const b = parseCitation("*Sahih Muslim*, no. 758b", refs);
+  assert.equal(b?.kind === "hadith" && b.url, "https://example.org/758b");
 });

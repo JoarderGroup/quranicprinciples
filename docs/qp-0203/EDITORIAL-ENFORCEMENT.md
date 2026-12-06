@@ -1,96 +1,97 @@
 # Editorial enforcement: who can make a page public
 
-Status: built in PR #15 after Codex's independent review (High finding:
-"the sitemap treats a Markdown status flag as publication approval").
-Until reviewer accounts exist in Supabase, publication is a human-controlled
-repository process.
+Built in PR #15 after two rounds of independent Codex review. Until reviewer
+accounts exist in Supabase, publication is a human-controlled repository
+process. Code: `lib/editorial/publication.ts`, applied in
+`lib/journal/content.ts` (page, listings, sitemap, alternates, language
+switcher all use the same gate).
 
-## The rule
+## Trust comes from outside the repository
 
-A Journal file in `content/journal/published/` is shown, listed, put in the
-sitemap and offered in the language switcher **only if** all of these hold
-(`lib/editorial/publication.ts`, applied in `lib/journal/content.ts`):
+- The founder creates a **root key** (passphrase-encrypted, kept off any
+  machine folder an agent works in) and sets its public half as
+  `QP_EDITORIAL_ROOT_KEYS` in Vercel, **Production environment only**.
+- Signing keys (editor/publisher, religious reviewer) are listed in
+  `content/editorial/trusted-keys.json`, each **endorsed by the root key**.
+  An agent can add or edit entries; an unendorsed or altered entry counts for
+  nothing. A public key listed twice counts for neither.
+- With no root configured (previews, local builds, CI), nothing is public.
+- `npm run build:test` trusts a synthetic test root
+  (`tests/fixtures/editorial/test-root.json`) so Playwright can render the
+  article from a record marked TEST FIXTURE. A build that trusts the test
+  root while `VERCEL` or `VERCEL_ENV` is set refuses to build.
 
-1. its frontmatter says `status: published`;
-2. `content/editorial/publication-records/<slug>.json` holds a record for
-   that exact path whose `sha256` equals the file's current bytes;
-3. that record carries a valid Ed25519 signature from a key in
-   `content/editorial/trusted-keys.json` with the `publisher` role;
-4. it names an editorial reviewer, names a religious reviewer, and carries a
-   valid signature from a key with the `religious_reviewer` role (every
-   Journal entry needs religious review);
-5. the latest signed record is not a `withdraw`.
+## The rule for a page
 
-Roles come only from the key register. Nothing written inside a record or a
-frontmatter block grants authority.
+1. frontmatter `status: published`;
+2. a chain of signed records for that exact path
+   (`content/editorial/publication-records/<slug>.json`); each record's
+   `previous` is the digest of the one before, so order in the file does not
+   matter and an old approval cannot be replayed after a withdrawal;
+3. the chain tip names the file's current SHA-256 (any edit makes it stale);
+4. the tip is `publish` or `correction`, not `withdraw`;
+5. it is signed by an endorsed **publisher** key and by a **different**
+   endorsed **religious_reviewer** key (every Journal entry), and the names in
+   the record are those keys' holders. The byline shows those names, from the
+   record, never from frontmatter.
 
-| Attempt | Result | Test |
+Records are strictly validated (types, dates, digests, kinds); malformed or
+non-finite values are rejected before any signature is checked. Revocation is
+dated: records dated on or after a key's `revoked` date stop counting.
+
+| Attempt | Result | Test (`tests/journal/publication.test.tsx`) |
 |---|---|---|
-| Set `status: published` in frontmatter | withheld | `status: published alone does not publish` |
-| Write a JSON record with `status: "published"` | withheld (no signature) | `agent-written record … ignored` |
-| Put `role: "owner"` in a record, sign with any key not in the register | withheld | `supplying an owner role…` |
-| Claim a trusted key id, sign with another key | withheld | `a key id that claims a trusted holder…` |
-| Set `religiousReviewDone: true` | withheld | `religiousReviewDone: true is not religious review` |
-| Move a file into `published/` | withheld (record names another path) | `moving a file into published/…` |
-| Edit a signed file afterwards | withheld until re-signed (stale) | `any edit after signing…` |
-| Edit a signed record | signature fails | `editing a signed record's fields…` |
-| Use a revoked key | withheld | `a revoked key no longer counts` |
-| Use the test keys on Vercel | ignored | `test keys work only in a local test build` |
-
-Tests: `tests/journal/publication.test.tsx` (19), `tests/journal/contract.test.mjs`
-(packet rules: lifecycle state required, body citations must match structured
-references, no packet may name its own reviewer, cited packets cannot be
-`clear`).
+| `status: published` in frontmatter | withheld | status alone |
+| JSON record with no signature | ignored | agent-written record |
+| Register its own key | not endorsed, ignored | unendorsed key |
+| Key endorsed by another root | ignored | untrusted root |
+| Widen an endorsed key's roles | endorsement fails | editing an endorsed entry |
+| Same key under two ids | counts for neither | registered twice |
+| `role: owner`, `religiousReviewDone: true` | ignored | owner role |
+| One person signs both roles | withheld | both roles |
+| Reviewer name not the signer | withheld | names must be holders |
+| Move a file into `published/` | withheld | moving a file |
+| Edit a signed file | stale | any edit |
+| Edit a signed record | signature fails | editing a record |
+| Reorder or re-add records after a withdrawal | chain decides; withheld | withdrawal tests |
+| Fork the chain | withheld | fork |
+| Test root on Vercel | build fails | synthetic test root |
 
 ## How a human publishes (no CMS)
 
 ```
-node scripts/editorial/publication.mjs keygen --out ~/.qp-editorial/<name>
-```
-
-The private key is encrypted with a passphrase typed at a terminal; the
-script refuses a piped passphrase, and refuses to write or read a key inside
-the repository. Paste the printed public entry into `trusted-keys.json` with
-the holder's real name and roles. Then, for each article revision:
-
-```
+node scripts/editorial/publication.mjs keygen --out ~/qp-keys/<name>        # prints the public key
+node scripts/editorial/publication.mjs endorse --root ~/qp-keys/root.key --entry <entry.json>
 node scripts/editorial/publication.mjs sign --file content/journal/published/<file>.md \
-  --key ~/.qp-editorial/<name>.key --key-id <name> --kind publish \
-  --summary "<what was reviewed>" --editor "<editor>" --religious "<reviewer>" --scope "<scope>"
+  --key ~/qp-keys/<name>.key --key-id <id> --kind publish \
+  --summary "<what was reviewed>" --editor "<holder>" --religious "<holder>" --scope "<scope>"
+node scripts/editorial/publication.mjs sign --file <same file> --key <reviewer key> --key-id <id> --append
+npm run editorial:status
 ```
 
-The religious reviewer adds their signature with `--append` and their own key.
-`npm run editorial:status` prints every file and why it is or is not public.
-A correction is a new signed record (`--kind correction`); records are
-append-only, so the file is the audit trail.
+Passphrases are typed at a terminal; piped input is refused. Keys are refused
+inside the repository (symlinks resolved). The file is read and its digest
+shown before the passphrase prompt, and re-checked after it.
 
-## What this does not stop, and what the founder must decide
+## Limits, and decisions for the founder
 
-- **F-EDIT-1: the Tahajjud essay.** `the-hour-when-the-sky-descends.md` has
-  `status: published` and is live on production, but has no reviewer, no
+- **F-EDIT-1: the Tahajjud essay.** `the-hour-when-the-sky-descends.md` is
+  `status: published` and live on production today, with no reviewer, no
   religious reviewer and no signed record. It cites the Qur'an (6 references)
-  and hadith (5 references). Under this contract it is **withheld**: merging
-  #15 takes it off the site until a signed record exists. It is not
-  grandfathered. Options: (a) editor and religious reviewer review it and
-  sign before #15 is merged, so it stays live; (b) merge #15 and let it come
-  down until reviewed; (c) a different decision recorded by the founder.
-- **F-EDIT-2: repository protection.** `main` has no branch protection, and
-  agents run `gh` as the founder's own GitHub account. `.github/CODEOWNERS`
-  lists the protected paths, but it has effect only with branch protection
-  requiring code-owner review, and only if agents use a separate GitHub
-  identity. The signature requirement holds regardless: an agent can edit
-  any file but cannot produce a valid signature without the passphrase.
-- **Key custody.** Keys must live outside any folder an agent works in, with
-  a passphrase the agent never sees. A key on this machine without a
-  passphrase would let a local agent sign.
-- **Supabase.** When reviewer accounts exist (QP-0202), the record moves to
-  `review_events` tied to an authenticated user and a revision id; the same
-  eligibility rules apply (handoff in the M3b–M8 PR).
-
-## Test builds
-
-`npm run build:test` sets `QP_EDITORIAL_TEST_KEYS=1`, which adds
-`tests/fixtures/editorial/` (synthetic keys and a record marked "TEST FIXTURE
-ONLY"). It is ignored whenever `VERCEL` or `VERCEL_ENV` is set. After editing
-the essay, re-run `node tests/fixtures/editorial/sign-fixtures.mjs`. Playwright
-runs against the test build; `npm run build` shows what production shows.
+  and hadith (5 references). Under this contract it is **withheld: merging #15
+  takes it off the site** until an editor and a religious reviewer sign it.
+  It is not grandfathered. Options: (a) review and sign before merging #15;
+  (b) merge #15 and let it come down until reviewed; (c) another decision the
+  founder records.
+- **F-EDIT-2: repository and account separation.** `main` has no branch
+  protection and agents run `gh` as the founder's account. CODEOWNERS lists
+  the publication and build paths but needs branch protection with required
+  code-owner review and a separate agent identity to have effect.
+- **F-EDIT-3: root key setup.** Nothing can be published on production until
+  the founder creates the root key, endorses the signing keys and sets
+  `QP_EDITORIAL_ROOT_KEYS` in Vercel Production. Do not set it for Preview.
+- **Residual risks.** Deleting the newest record of a chain (e.g. a
+  withdrawal) is visible as a deletion in review but not detectable by the
+  build; Supabase's append-only `review_events` closes this. Anyone who can
+  change Vercel environment variables can change the trust root. A key on a
+  machine where an agent can also read the passphrase is not protected.

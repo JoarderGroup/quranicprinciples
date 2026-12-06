@@ -1,37 +1,49 @@
 /**
  * Publication gate for repository content (QP-0203 editorial enforcement).
  *
- * Until reviewer accounts exist in Supabase, a page is public only when a
- * human has signed a publication record for the exact bytes of the file.
- * Nothing an agent can write into the repository is enough on its own:
+ * Until reviewer accounts exist in Supabase, a page is public only when
+ * humans have signed a publication record for the exact bytes of the file.
  *
- * - `status: published` in frontmatter is necessary but never sufficient;
- * - moving a file into `published/` does nothing without a record;
- * - a record's own fields (roles, "owner", `religiousReviewDone`, …) carry no
- *   authority: roles come only from the trusted-key register, and a record
- *   counts only if its Ed25519 signatures verify against those keys;
- * - a record names the SHA-256 of the file, so any later edit (substantive or
- *   not) makes the approval stale until a human signs the new revision;
- * - religious review is required for every Journal entry and needs a
- *   signature from a key that holds the `religious_reviewer` role.
+ * Trust does not come from the checkout. The deployment's environment holds
+ * the founder's ROOT public key(s) (QP_EDITORIAL_ROOT_KEYS, set by the
+ * founder in Vercel for Production only). A signing key in
+ * content/editorial/trusted-keys.json counts only if a root key has endorsed
+ * it; an agent can add entries to that file but cannot endorse them. With no
+ * root configured (previews, local builds, CI) nothing is trusted and nothing
+ * is public.
  *
- * The private keys never enter the repository. The trusted-key register and
- * this file are listed in CODEOWNERS so that a change to who may publish is a
- * reviewed human change. Rendering, the sitemap and alternates all read
- * eligibility from here, so they cannot disagree.
+ * Per file, signed records form a hash chain (`previous` is the digest of the
+ * prior record), so records cannot be reordered, and a withdrawal cannot be
+ * hidden by moving an older approval after it. Deleting the newest record is
+ * the one change a repository alone cannot detect: it shows as a deletion in
+ * review, and the Supabase design moves the chain to an append-only table.
+ *
+ * Rules (all must hold):
+ * - frontmatter `status: published` (necessary, never sufficient);
+ * - the chain tip names this exact path and the current file digest;
+ * - the tip is `publish` or `correction`, not `withdraw`;
+ * - the tip is signed by a publisher key, and (when religious review is
+ *   required, which is every Journal entry) by a DIFFERENT key holding the
+ *   religious_reviewer role;
+ * - the names in editorialReview.by / religiousReview.by are the holders of
+ *   those signing keys, so the byline shows who actually signed.
  */
 import crypto from "node:crypto";
 
 export type EditorialRole = "publisher" | "editor" | "religious_reviewer";
+const ROLES: readonly EditorialRole[] = ["publisher", "editor", "religious_reviewer"];
 
 export interface TrustedKey {
   keyId: string;
-  /** A real person, written by that person or the founder. Never an agent. */
+  /** A real person, as endorsed by the founder's root key. */
   holder: string;
   roles: EditorialRole[];
   /** base64 of the SPKI DER encoding of an Ed25519 public key. */
   publicKey: string;
+  /** ISO date from which records signed by this key no longer count. */
   revoked?: string | null;
+  /** Root signature over the fields above (see keyPayload). */
+  endorsement?: { rootKey: string; signature: string } | null;
 }
 
 export interface ReviewNote {
@@ -42,124 +54,243 @@ export interface ReviewNote {
 
 export interface PublicationRecord {
   kind: "publish" | "correction" | "withdraw";
-  /** Repository path of the file, forward slashes. */
   path: string;
-  /** SHA-256 of the file's bytes (CRLF normalised to LF), hex. */
   sha256: string;
   date: string;
   summary: string;
   editorialReview: ReviewNote | null;
   religiousReview: ReviewNote | null;
+  /** Digest of the previous record for this path (recordDigest), or null. */
+  previous: string | null;
   signatures: { keyId: string; signature: string }[];
   [extra: string]: unknown;
+}
+
+export interface SignedReview {
+  editor: string;
+  religious: string | null;
+  date: string;
 }
 
 export interface Eligibility {
   publishable: boolean;
   reasons: string[];
-  /** Records for this path, oldest first, whose signatures verified. */
+  /** The verified chain for this path, oldest first. */
   history: PublicationRecord[];
   digest: string;
+  /** Who signed the record that makes the page public. */
+  review: SignedReview | null;
 }
 
-/** The fields a signature covers, in a fixed order. Extra fields are ignored. */
-const SIGNED_FIELDS = ["kind", "path", "sha256", "date", "summary", "editorialReview", "religiousReview"] as const;
+/* -- Canonical bytes -------------------------------------------------- */
 
 function canonical(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value ?? null);
+  if (value === null || value === undefined) return "null";
+  if (typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("non-finite number");
+    return JSON.stringify(value);
+  }
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  const obj = value as Record<string, unknown>;
-  return `{${Object.keys(obj)
-    .sort()
-    .map((k) => `${JSON.stringify(k)}:${canonical(obj[k])}`)
-    .join(",")}}`;
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return `{${Object.keys(obj)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical(obj[k])}`)
+      .join(",")}}`;
+  }
+  throw new TypeError(`cannot sign a ${typeof value}`);
 }
+
+const SIGNED_FIELDS = ["kind", "path", "sha256", "date", "summary", "editorialReview", "religiousReview", "previous"] as const;
 
 export function signedPayload(record: Pick<PublicationRecord, (typeof SIGNED_FIELDS)[number]>) {
   const picked: Record<string, unknown> = {};
   for (const f of SIGNED_FIELDS) picked[f] = record[f] ?? null;
-  return Buffer.from(`qp-publication-v1\n${canonical(picked)}`, "utf8");
+  return Buffer.from(`qp-publication-v2\n${canonical(picked)}`, "utf8");
+}
+
+export function keyPayload(k: Pick<TrustedKey, "keyId" | "holder" | "roles" | "publicKey" | "revoked">) {
+  return Buffer.from(
+    `qp-editorial-key-v1\n${canonical({ keyId: k.keyId, holder: k.holder, roles: [...k.roles].sort(), publicKey: k.publicKey, revoked: k.revoked ?? null })}`,
+    "utf8",
+  );
+}
+
+/** Digest of a whole signed record, used to chain the next one. */
+export function recordDigest(r: PublicationRecord) {
+  return crypto
+    .createHash("sha256")
+    .update(canonical({ payload: signedPayload(r).toString("utf8"), signatures: r.signatures }))
+    .digest("hex");
 }
 
 export function contentDigest(source: string) {
   return crypto.createHash("sha256").update(source.replace(/\r\n/g, "\n"), "utf8").digest("hex");
 }
 
-function publicKeyOf(k: TrustedKey) {
+/* -- Validation --------------------------------------------------------- */
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HEX64 = /^[0-9a-f]{64}$/;
+const isName = (v: unknown): v is string => typeof v === "string" && v.trim().length > 1 && v.length < 120;
+
+function validReview(n: unknown, required: boolean): n is ReviewNote | null {
+  if (n === null) return !required;
+  if (!n || typeof n !== "object") return false;
+  const r = n as Record<string, unknown>;
+  return isName(r.by) && typeof r.date === "string" && DATE.test(r.date) && (r.scope === undefined || typeof r.scope === "string");
+}
+
+export function validRecord(r: unknown): r is PublicationRecord {
+  if (!r || typeof r !== "object") return false;
+  const x = r as Record<string, unknown>;
+  return (
+    (x.kind === "publish" || x.kind === "correction" || x.kind === "withdraw") &&
+    typeof x.path === "string" &&
+    /^content\/[a-z0-9/_-]+\.md$/.test(x.path) &&
+    typeof x.sha256 === "string" &&
+    HEX64.test(x.sha256) &&
+    typeof x.date === "string" &&
+    DATE.test(x.date) &&
+    typeof x.summary === "string" &&
+    validReview(x.editorialReview, x.kind !== "withdraw") &&
+    validReview(x.religiousReview, false) &&
+    (x.previous === null || (typeof x.previous === "string" && HEX64.test(x.previous))) &&
+    Array.isArray(x.signatures) &&
+    x.signatures.every(
+      (s) =>
+        s &&
+        typeof s === "object" &&
+        typeof (s as { keyId?: unknown }).keyId === "string" &&
+        typeof (s as { signature?: unknown }).signature === "string",
+    )
+  );
+}
+
+function publicKeyOf(b64: string) {
   try {
-    return crypto.createPublicKey({ key: Buffer.from(k.publicKey, "base64"), format: "der", type: "spki" });
+    return crypto.createPublicKey({ key: Buffer.from(b64, "base64"), format: "der", type: "spki" });
   } catch {
     return null;
   }
 }
 
-/** Roles proven by valid signatures on this record (from the key register only). */
-export function verifiedRoles(record: PublicationRecord, keys: readonly TrustedKey[]) {
-  const roles = new Set<EditorialRole>();
-  const signers: string[] = [];
-  const payload = signedPayload(record);
-  for (const sig of Array.isArray(record.signatures) ? record.signatures : []) {
-    const key = keys.find((k) => k.keyId === sig.keyId && !k.revoked);
-    const pub = key && publicKeyOf(key);
-    if (!key || !pub || typeof sig.signature !== "string") continue;
-    let ok = false;
-    try {
-      ok = crypto.verify(null, payload, pub, Buffer.from(sig.signature, "base64"));
-    } catch {
-      ok = false;
-    }
-    if (!ok) continue;
-    signers.push(key.holder);
-    for (const r of key.roles) roles.add(r);
+function verify(payload: Buffer, b64Key: string, sig: string) {
+  const pub = publicKeyOf(b64Key);
+  if (!pub) return false;
+  try {
+    return crypto.verify(null, payload, pub, Buffer.from(sig, "base64"));
+  } catch {
+    return false;
   }
-  return { roles, signers };
 }
 
+/**
+ * Keys from the register that a root key has endorsed. Duplicate public
+ * keys are dropped entirely, so one key cannot count twice under two ids.
+ */
+export function endorsedKeys(register: readonly TrustedKey[], rootKeys: readonly string[]): TrustedKey[] {
+  const counts = new Map<string, number>();
+  for (const k of register) counts.set(k?.publicKey, (counts.get(k?.publicKey) ?? 0) + 1);
+  return register.filter(
+    (k) =>
+      !!k &&
+      typeof k.keyId === "string" &&
+      typeof k.publicKey === "string" &&
+      isName(k.holder) &&
+      Array.isArray(k.roles) &&
+      k.roles.every((r) => ROLES.includes(r)) &&
+      (k.revoked == null || (typeof k.revoked === "string" && DATE.test(k.revoked))) &&
+      counts.get(k.publicKey) === 1 &&
+      !!k.endorsement &&
+      rootKeys.includes(k.endorsement.rootKey) &&
+      !rootKeys.includes(k.publicKey) &&
+      verify(keyPayload(k), k.endorsement.rootKey, k.endorsement.signature),
+  );
+}
+
+/** Distinct keys whose signatures on this record verify (revocation by date). */
+export function signersOf(record: PublicationRecord, keys: readonly TrustedKey[]): TrustedKey[] {
+  const payload = signedPayload(record);
+  const out: TrustedKey[] = [];
+  for (const sig of record.signatures) {
+    const key = keys.find((k) => k.keyId === sig.keyId);
+    if (!key || out.includes(key)) continue;
+    if (key.revoked && !(record.date < key.revoked)) continue;
+    if (verify(payload, key.publicKey, sig.signature)) out.push(key);
+  }
+  return out;
+}
+
+/* -- The gate ------------------------------------------------------------ */
+
 export interface GateInput {
-  /** Repository path, e.g. content/journal/published/x.md */
   path: string;
   source: string;
-  /** Parsed frontmatter `status`. */
   status: string | undefined;
-  records: readonly PublicationRecord[];
+  records: readonly unknown[];
+  /** Endorsed keys only (endorsedKeys). */
   keys: readonly TrustedKey[];
-  /** Journal entries always need religious review; other kinds may pass false. */
   religiousReviewRequired: boolean;
+}
+
+/** The verified chain for one path: genesis (previous=null) to tip. */
+export function chainFor(path: string, records: readonly unknown[], keys: readonly TrustedKey[]) {
+  const mine = records.filter(validRecord).filter((r) => r.path === path && signersOf(r, keys).length > 0);
+  const chain: PublicationRecord[] = [];
+  let prev: string | null = null;
+  for (;;) {
+    const next = mine.filter((r) => r.previous === prev);
+    if (next.length !== 1) return { chain, forked: next.length > 1, ignored: mine.length - chain.length };
+    chain.push(next[0]);
+    prev = recordDigest(next[0]);
+  }
 }
 
 export function eligibility(input: GateInput): Eligibility {
   const digest = contentDigest(input.source);
   const reasons: string[] = [];
   if (input.status !== "published") reasons.push(`frontmatter status is "${input.status ?? "draft"}", not "published"`);
+  if (input.keys.length === 0) reasons.push("no endorsed signing keys: this build has no editorial trust root (QP_EDITORIAL_ROOT_KEYS)");
 
-  const mine = input.records.filter((r) => r && r.path === input.path);
-  const history = mine.filter((r) => verifiedRoles(r, input.keys).roles.size > 0);
-  const unsigned = mine.length - history.length;
-  if (unsigned > 0) reasons.push(`${unsigned} record(s) for this file have no valid signature from a trusted key and were ignored`);
+  const { chain, forked, ignored } = chainFor(input.path, input.records, input.keys);
+  if (forked) reasons.push("the record chain for this file forks (two records claim the same predecessor)");
+  if (ignored > 0) reasons.push(`${ignored} signed record(s) for this file are not on the chain and were ignored`);
 
-  const latest = history[history.length - 1];
-  if (!latest) {
+  const tip = chain[chain.length - 1];
+  if (!tip) {
     reasons.push("no signed publication record for this file");
-    return { publishable: false, reasons, history, digest };
+    return { publishable: false, reasons, history: chain, digest, review: null };
   }
-  if (latest.kind === "withdraw") reasons.push(`withdrawn on ${latest.date}`);
-  if (latest.sha256 !== digest) {
-    reasons.push("the file changed after the last signed record (approval is stale until a human signs this revision)");
-  }
+  if (tip.kind === "withdraw") reasons.push(`withdrawn on ${tip.date}`);
+  if (tip.sha256 !== digest) reasons.push("the file changed after the last signed record (approval is stale until a human signs this revision)");
 
-  const { roles } = verifiedRoles(latest, input.keys);
-  if (!roles.has("publisher")) reasons.push("the latest record is not signed by a key with the publisher role");
-  if (!latest.editorialReview?.by) reasons.push("the latest record names no editorial reviewer");
+  const signers = signersOf(tip, input.keys);
+  const publisher = signers.find((k) => k.roles.includes("publisher"));
+  if (!publisher) reasons.push("the latest record is not signed by a key with the publisher role");
+  else if (tip.editorialReview?.by !== publisher.holder) {
+    reasons.push("editorialReview.by must be the holder of the publisher key that signed");
+  }
+  let religious: TrustedKey | undefined;
   if (input.religiousReviewRequired) {
-    if (!latest.religiousReview?.by) reasons.push("religious review is required and the record names no religious reviewer");
-    if (!roles.has("religious_reviewer")) {
-      reasons.push("religious review is required and the record is not signed by a key with the religious_reviewer role");
+    religious = signers.find((k) => k.roles.includes("religious_reviewer") && k !== publisher);
+    if (!religious) reasons.push("religious review is required: a second, different key with the religious_reviewer role must sign");
+    else if (tip.religiousReview?.by !== religious.holder) {
+      reasons.push("religiousReview.by must be the holder of the religious_reviewer key that signed");
     }
   }
-  return { publishable: reasons.length === 0, reasons, history, digest };
+  const publishable = reasons.length === 0;
+  return {
+    publishable,
+    reasons,
+    history: chain,
+    digest,
+    review: publishable && publisher ? { editor: publisher.holder, religious: religious?.holder ?? null, date: tip.date } : null,
+  };
 }
 
-/** Used by the signing script; never called by the site. */
+/** Used by scripts and tests; never called by the site. */
 export function signRecord(
   record: Omit<PublicationRecord, "signatures"> & { signatures?: PublicationRecord["signatures"] },
   keyId: string,
@@ -167,4 +298,16 @@ export function signRecord(
 ): PublicationRecord {
   const signature = crypto.sign(null, signedPayload(record as PublicationRecord), privateKey).toString("base64");
   return { ...record, signatures: [...(record.signatures ?? []), { keyId, signature }] } as PublicationRecord;
+}
+
+export function endorseKey(k: Omit<TrustedKey, "endorsement">, rootPublicKey: string, rootPrivate: crypto.KeyObject): TrustedKey {
+  return { ...k, endorsement: { rootKey: rootPublicKey, signature: crypto.sign(null, keyPayload(k), rootPrivate).toString("base64") } };
+}
+
+/** Root keys from the environment. Comma-separated base64 SPKI. */
+export function rootKeysFromEnv(env: Record<string, string | undefined> = process.env) {
+  return (env.QP_EDITORIAL_ROOT_KEYS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 }

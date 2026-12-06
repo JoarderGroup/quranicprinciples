@@ -1,13 +1,13 @@
 {
-  "note": "Synthetic test keys. Trusted only when QP_EDITORIAL_TEST_KEYS=1 and not on Vercel. They grant nothing on any deployment.",
+  "note": "Synthetic test keys, endorsed only by the synthetic test root. They grant nothing where QP_EDITORIAL_ROOT_KEYS is the founder root.",
   "keys": [
     {
       "keyId": "test-publisher",
-      "privateKey": "MC4CAQAwBQYDK2VwBCIEIGEp5UwQUZUXeJv9GVmJCDj8AbV24S/r9rXdmAcuvcP1"
+      "privateKey": "MC4CAQAwBQYDK2VwBCIEIPGSO2ZH38Br/C/o6zHteYflapaZEl0sfogVwACD63oT"
     },
     {
       "keyId": "test-religious",
-      "privateKey": "MC4CAQAwBQYDK2VwBCIEIIwLto7OSLiDgeKACvMAV0jNt37POBWHNbFZ0OaA3RN5"
+      "privateKey": "MC4CAQAwBQYDK2VwBCIEIC2SEgvJJxKisRPz/XzFrpPPP8ZWiQWc17Sgn+iOMJ2h"
     }
   ]
 }

@@ -1,21 +1,29 @@
 [
   {
     "keyId": "test-publisher",
-    "holder": "TEST KEY - local test builds only, never trusted on Vercel",
+    "holder": "Test Publisher (synthetic)",
     "roles": [
       "publisher",
       "editor"
     ],
-    "publicKey": "MCowBQYDK2VwAyEAaB6tY3sAC/MmUikCTCUYwVmzgTcIk4OTFgdKyor5jCI=",
-    "revoked": null
+    "publicKey": "MCowBQYDK2VwAyEAIKc4vDQu9VQhirdVxVB5zcWwwCodZ5muAYJSsJMk1Rs=",
+    "revoked": null,
+    "endorsement": {
+      "rootKey": "MCowBQYDK2VwAyEAbuNT9CH6lxuMXVcit8B0gDZARBI9/x5+7vMgRKp4j3Y=",
+      "signature": "hhYjue6VCFKMJvd+Yit3Q63SnXKCgamJvZpQX27aQsG86BdfLazZSFxplLIdDTYqxLmTUJox3vXVYFwLrQGbDQ=="
+    }
   },
   {
     "keyId": "test-religious",
-    "holder": "TEST KEY - local test builds only, never trusted on Vercel",
+    "holder": "Test Religious Reviewer (synthetic)",
     "roles": [
       "religious_reviewer"
     ],
-    "publicKey": "MCowBQYDK2VwAyEAbi9P9nuC1cf7AsKXnDpLjrq/yV99u9ijyRJYn55dbdY=",
-    "revoked": null
+    "publicKey": "MCowBQYDK2VwAyEAk9wplCo1niprGiqpAXWvHoTAjAvgk6hLtPT2Kaa7vlY=",
+    "revoked": null,
+    "endorsement": {
+      "rootKey": "MCowBQYDK2VwAyEAbuNT9CH6lxuMXVcit8B0gDZARBI9/x5+7vMgRKp4j3Y=",
+      "signature": "Kc+r7aH5bAGU46Gr+N9Mvqbx5iaxzigETjzH1/ijzLsGMsCjGT43tcIBvqlh/wfuh/oh/QpFo9Pt6MeGA836Cw=="
+    }
   }
 ]

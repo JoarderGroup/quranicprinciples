@@ -126,7 +126,10 @@ test("article: notes, markers and the standing line", async ({ page }) => {
       .filter((a) => !document.getElementById(a.hash.slice(1))).length,
   );
   expect(broken).toBe(0);
-  await expect(page.locator('[data-state="not-reviewed"]')).toHaveText("Not yet reviewed");
+  // The byline names come from the signed record (here the synthetic test
+  // keys of build:test), never from frontmatter.
+  await expect(page.locator('[data-state="reviewed"]')).toHaveText("Test Publisher (synthetic)");
+  await expect(page.locator('[data-state="religious-reviewed"]')).toHaveText("Test Religious Reviewer (synthetic)");
   // No English quotation from a Qur'an quote block is printed (F-03). The
   // held text is read from the source file at test time, never copied here.
   const md = fs.readFileSync("content/journal/published/the-hour-when-the-sky-descends.md", "utf8");

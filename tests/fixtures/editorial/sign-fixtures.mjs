@@ -1,7 +1,8 @@
 /**
  * Re-signs the TEST publication record for the Tahajjud essay so local
- * Playwright builds (QP_EDITORIAL_TEST_KEYS=1) can render the reading page.
- * This record is a test fixture: it is never trusted on Vercel and is not a
+ * Playwright builds (`npm run build:test`, which trusts the synthetic test
+ * root) can render the reading page. This record is a test fixture: it is
+ * never trusted where the founder's root is configured, and it is not a
  * review of the essay. Run after editing the essay: node tests/fixtures/editorial/sign-fixtures.mjs
  */
 import crypto from "node:crypto";
@@ -17,8 +18,9 @@ const record = {
   sha256: digest(fs.readFileSync(file, "utf8")),
   date: "2026-12-05",
   summary: "TEST FIXTURE ONLY. Not an editorial or religious review.",
-  editorialReview: { by: "Test fixture", date: "2026-12-05" },
-  religiousReview: { by: "Test fixture", date: "2026-12-05", scope: "none: test fixture" },
+  editorialReview: { by: "Test Publisher (synthetic)", date: "2026-12-05" },
+  religiousReview: { by: "Test Religious Reviewer (synthetic)", date: "2026-12-05", scope: "none: test fixture" },
+  previous: null,
   signatures: [],
 };
 for (const k of keys) {

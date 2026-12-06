@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { eligibility, type Eligibility, type PublicationRecord, type TrustedKey } from "@/lib/editorial/publication";
+import { eligibility, endorsedKeys, rootKeysFromEnv, type Eligibility, type SignedReview, type TrustedKey } from "@/lib/editorial/publication";
 
 export interface JournalReference {
   label: string;
@@ -36,6 +36,8 @@ export interface JournalEntry {
   revised: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** Who signed the publication record (from the gate, never frontmatter). */
+  signedReview?: SignedReview | null;
   highlights: JournalHighlight[];
   sections: JournalSection[];
   references: JournalReference[];
@@ -224,24 +226,25 @@ function jsonFiles(dir: string) {
 }
 
 /**
- * Test keys are trusted only in a local build that asks for them
- * (QP_EDITORIAL_TEST_KEYS=1) and never on Vercel, so a preview or
- * production deployment can only use the human-held keys in content/editorial.
+ * The key register and records are read from the repository, including the
+ * synthetic test fixtures. None of it is trusted by itself: a key counts only
+ * if a ROOT key from the environment (QP_EDITORIAL_ROOT_KEYS) endorsed it.
+ * Production's root is the founder's; test builds set the synthetic test root
+ * (package.json build:test). A hosted build that trusts the test root fails.
  */
-export function testKeysAllowed() {
-  return process.env.QP_EDITORIAL_TEST_KEYS === "1" && !process.env.VERCEL && !process.env.VERCEL_ENV;
-}
-
-export function editorialRegister() {
-  const keyFiles = [path.join(EDITORIAL_DIRECTORY, "trusted-keys.json")];
-  const recordDirs = [path.join(EDITORIAL_DIRECTORY, "publication-records")];
-  if (testKeysAllowed()) {
-    keyFiles.push(path.join(TEST_EDITORIAL_DIRECTORY, "test-keys.json"));
-    recordDirs.push(path.join(TEST_EDITORIAL_DIRECTORY, "publication-records"));
+export function editorialRegister(env: Record<string, string | undefined> = process.env) {
+  const roots = rootKeysFromEnv(env);
+  const testRootFile = path.join(TEST_EDITORIAL_DIRECTORY, "test-root.json");
+  const testRoot = fs.existsSync(testRootFile) ? (JSON.parse(fs.readFileSync(testRootFile, "utf8")).publicKey as string) : null;
+  const hosted = Boolean(env.VERCEL || env.VERCEL_ENV);
+  if (testRoot && roots.includes(testRoot) && hosted) {
+    throw new Error("Refusing to build: the synthetic editorial test root is trusted in a hosted build.");
   }
-  const keys = keyFiles.filter((f) => fs.existsSync(f)).flatMap((f) => readJsonArray<TrustedKey>(f));
-  const records = recordDirs.flatMap(jsonFiles).flatMap((f) => readJsonArray<PublicationRecord>(f));
-  return { keys, records };
+  const keyFiles = [path.join(EDITORIAL_DIRECTORY, "trusted-keys.json"), path.join(TEST_EDITORIAL_DIRECTORY, "test-keys.json")];
+  const recordDirs = [path.join(EDITORIAL_DIRECTORY, "publication-records"), path.join(TEST_EDITORIAL_DIRECTORY, "publication-records")];
+  const register = keyFiles.filter((f) => fs.existsSync(f)).flatMap((f) => readJsonArray<TrustedKey>(f));
+  const records = recordDirs.flatMap(jsonFiles).flatMap((f) => readJsonArray<unknown>(f));
+  return { keys: endorsedKeys(register, roots), records };
 }
 
 export interface JournalFileReport {
@@ -281,7 +284,7 @@ export function journalPublicationReport(): JournalFileReport[] {
 export function getPublishedJournalEntries(locale?: string) {
   const entries = readJournal()
     .filter((f) => f.gate.publishable)
-    .map((f) => parseEntry(f.fileName, f.source))
+    .map((f) => ({ ...parseEntry(f.fileName, f.source), signedReview: f.gate.review }))
     .filter((entry) => !locale || entry.locale === locale)
     .sort((a, b) => a.series.localeCompare(b.series) || a.episode - b.episode || a.title.localeCompare(b.title));
 

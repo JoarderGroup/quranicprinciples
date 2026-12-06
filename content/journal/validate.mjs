@@ -63,7 +63,7 @@ export function extraChecks(packet) {
   // A packet that cites the Qur'an or hadith cannot claim it needs no review,
   // whatever lifecycle state it states or omits.
   const bodies = (packet.entries ?? []).map((e) => e.body_md ?? "").join("\n\n");
-  const bodyAyat = [...bodies.matchAll(/\*\*\(Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*/g)].map((m) => ({
+  const bodyAyat = [...bodies.matchAll(/\*\*\(\s*Qur['’ʼ]?[aā]n\s*(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*\)\*\*/gi)].map((m) => ({
     surah: Number(m[1]),
     from: Number(m[2]),
     to: Number(m[3] ?? m[2]),

@@ -16,7 +16,7 @@ export type Citation =
 
 export const CITATION = /\*\*\((.+?)\)\*\*/g;
 const QURAN = /^Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?$/;
-const HADITH_PART = /\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})/g;
+const HADITH_PART = /\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})([a-z])?(?![\w])/g;
 
 const COLLECTIONS: Record<string, HadithCollection> = {
   "Sahih al-Bukhari": "bukhari",
@@ -57,13 +57,13 @@ export function parseCitation(inner: string, references: { label: string; url: s
   const label = plain(inner);
   // A listed reference is used only when it names exactly the same
   // collection/number pairs: no. 75 must never borrow the link for no. 758.
-  const key = (pairs: { collection: HadithCollection; number: number }[]) =>
-    pairs.map((p) => `${p.collection}:${p.number}`).sort().join("|");
-  const want = key(refs);
+  // Exact collection/number/suffix pairs only: no. 75 never borrows the link
+  // for no. 758, and 758a never borrows the link for 758b.
+  const pairsOf = (text: string) => [...text.matchAll(HADITH_PART)].map((m) => `${COLLECTIONS[m[1]]}:${m[2]}${m[3] ?? ""}`).sort().join("|");
+  const want = pairsOf(inner);
   const listed = references.find((r) => {
     const head = plain(r.label).split(/\s[—–]\s/)[0];
-    const pairs = [...head.matchAll(HADITH_PART)].map((m) => ({ collection: COLLECTIONS[m[1]], number: Number(m[2]) }));
-    return pairs.length > 0 && key(pairs) === want;
+    return pairsOf(head) !== "" && pairsOf(head) === want;
   });
   return { kind: "hadith", refs, label, url: listed?.url };
 }
@@ -113,7 +113,7 @@ export function inlineCitations(text: string, references: { label: string; url: 
 
 /** A Qur'anic quotation: text, then exactly one Qur'an citation at the very end. */
 export const QURAN_QUOTE = /\*\*\(Qur'an (\d{1,3}):(\d{1,3})(?:[–-](\d{1,3}))?\)\*\*$/;
-const MENTIONS_QURAN = /Qur'?an\W{0,3}\d{1,3}\s*:\s*\d{1,3}/i;
+const MENTIONS_QURAN = /Qur['’ʼ]?[aā]n\W{0,3}\d{1,3}\s*:\s*\d{1,3}/i;
 
 export type Block =
   | { kind: "quran-quote"; surah: number; from: number; to?: number }
@@ -135,8 +135,11 @@ export function parseBlock(block: string): Block {
   if (block.startsWith(">")) {
     const text = block.replace(/^>\s?/gm, " ").replace(/\s+/g, " ").trim();
     const q = text.match(QURAN_QUOTE);
-    const quranCites = inlineCitations(text).filter((c) => c.kind === "quran").length;
-    if (q && quranCites === 1 && inlineCitations(text).length === 1) {
+    const cites = inlineCitations(text);
+    const only = cites.length === 1 && cites[0].kind === "quran" ? cites[0] : null;
+    const quranCites = cites.filter((c) => c.kind === "quran").length;
+    // The marker must be the very citation the quotation form names.
+    if (q && only && only.kind === "quran" && only.surah === Number(q[1]) && only.from === Number(q[2]) && (only.to ?? undefined) === (q[3] ? Number(q[3]) : undefined)) {
       return { kind: "quran-quote", surah: Number(q[1]), from: Number(q[2]), to: q[3] ? Number(q[3]) : undefined };
     }
     if (q || quranCites > 0 || MENTIONS_QURAN.test(text)) return { kind: "held-quote", text };

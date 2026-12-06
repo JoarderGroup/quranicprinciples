@@ -1,10 +1,20 @@
-# Who may change who can publish. These paths decide what the public site
-# shows (lib/editorial/publication.ts). CODEOWNERS only takes effect with
-# branch protection that requires code-owner review on main: see
-# docs/qp-0203/EDITORIAL-ENFORCEMENT.md (founder decision F-EDIT-2).
+# Paths that decide what the public site shows, and how it is built.
+# CODEOWNERS takes effect only with branch protection on main requiring
+# code-owner review, and only if agents use a GitHub identity other than the
+# founder's (docs/qp-0203/EDITORIAL-ENFORCEMENT.md, F-EDIT-2). The signed
+# publication records and the root key in Vercel are the control that holds
+# without it.
 /content/editorial/                 @anshajid
+/content/journal/published/         @anshajid
 /lib/editorial/                     @anshajid
-/lib/journal/content.ts             @anshajid
+/lib/journal/                       @anshajid
 /scripts/editorial/                 @anshajid
 /tests/fixtures/editorial/          @anshajid
-/.github/CODEOWNERS                 @anshajid
+/app/sitemap.ts                     @anshajid
+/app/robots.ts                      @anshajid
+/app/[locale]/journal/              @anshajid
+/middleware.ts                      @anshajid
+/next.config.ts                     @anshajid
+/vercel.json                        @anshajid
+/package.json                       @anshajid
+/.github/                           @anshajid
