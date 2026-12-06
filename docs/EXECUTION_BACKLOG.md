@@ -30,6 +30,11 @@ Hermes · **F** founder · **RV** qualified religious reviewer.
 | QP-0203C | CC | 0203B, 0201E | EditorialArticle | Real article template on `/p/[slug]` and journal entries with margin source notes | One real, reviewed article renders; screenshots | 6–8 h | content approval |
 | QP-0203D | CC | 0203B | home page | Magazine home: featured story, word of the day, series rails | Lighthouse a11y ≥ 95; mobile no overflow | 6–8 h | design sign-off |
 | QP-0203E | CX | 0203C/D | Playwright | Visual regression + axe suite for all public routes, 3 locales, light/dark | CI job green | 4 h | — |
+| QP-0203 M1 | CC | — | home, article | Hāshiya home + article — **merged to `main` 6 Dec (PR #14)** | live | done | done |
+| QP-0203 M2–M3 | CC | M1 | shell, journal, knowledge | Nav/IA, breadcrumbs, article notes and connections, relationship read model, vocabulary page, content contract, SEO — **draft PR, `feature/qp-0203-m2m3`** | `docs/qp-0203/M2M3.md`; suites green | done | **merge** |
+| QP-0203 M3b | CC | M2–M3 | `/p/[slug]` | Rebuild `/p/al-mizan` in the Hāshiya article layout (it still uses the pre-M1 FeatureArticle); move sample essay behind a sample-only route | Same notes/connections as journal; sample labelled | 4–6 h | design sign-off |
+| QP-0203 M8 | CW/F | — | messages/ar, bn | Native Arabic and Bangla UI strings (shell, folio, knowledge namespaces are English) | No English UI copy on /ar, /bn | 3 h | copy approval |
+| QP-0203 MAIL | CW | qp-mail | qp-mail repo | Publish endpoint, auth and double opt-in contract; set `QP_MAIL_SUBSCRIBE_URL` on preview | Preview sign-up reaches qp-mail test list | 2 h | **yes** |
 
 ## Stage 3 — Knowledge architecture and editorial workflows
 

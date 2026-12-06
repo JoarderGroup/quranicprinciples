@@ -1,0 +1,5 @@
+{
+  "note": "SYNTHETIC test root. Trusted only by `npm run build:test`. A hosted build that trusts it refuses to build.",
+  "publicKey": "MCowBQYDK2VwAyEAbuNT9CH6lxuMXVcit8B0gDZARBI9/x5+7vMgRKp4j3Y=",
+  "privateKey": "MC4CAQAwBQYDK2VwBCIEILKDyBQANsfvk6ImGABEUlAJablTMLSpb/JYZnn6NwQj"
+}

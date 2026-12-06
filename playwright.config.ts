@@ -32,6 +32,8 @@ export default defineConfig({
     command: "next start -p 3202 -H 127.0.0.1",
     url: `${baseURL}/en`,
     reuseExistingServer: false,
+    // Run against `npm run build:test`, which trusts the synthetic editorial
+    // test root so the Journal article renders from its test record.
     env: { NEXT_TELEMETRY_DISABLED: "1" },
   },
 });

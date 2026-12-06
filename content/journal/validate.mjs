@@ -49,6 +49,60 @@ export function extraChecks(packet) {
     }
   }
 
+  // Content contract: the id carries the series, so a packet cannot be filed
+  // under one series and published under another.
+  if (packet.content_id && !packet.content_id.startsWith(`qp-journal-${packet.series}-`)) {
+    errors.push(`content_id: ${packet.content_id} does not match series "${packet.series}"`);
+  }
+
+  // The new contract (content_id present) must state its lifecycle state.
+  if (packet.content_id && !packet.lifecycle_state) {
+    errors.push("lifecycle_state: required for content-contract packets (content_id is set)");
+  }
+
+  // A packet that cites the Qur'an or hadith cannot claim it needs no review,
+  // whatever lifecycle state it states or omits.
+  const bodies = (packet.entries ?? []).map((e) => e.body_md ?? "").join("\n\n");
+  const bodyAyat = [...bodies.matchAll(/\*\*\(\s*Qur['’ʼ]?[aā]n\s*(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[–-]\s*(\d{1,3}))?\s*\)\*\*/gi)].map((m) => ({
+    surah: Number(m[1]),
+    from: Number(m[2]),
+    to: Number(m[3] ?? m[2]),
+    range: m[3] !== undefined,
+  }));
+  const HADITH = { "Sahih al-Bukhari": "bukhari", "Sahih Muslim": "muslim", "Sunan Abi Dawud": "abudawud", "Sunan Abu Dawud": "abudawud", "Jami` at-Tirmidhi": "tirmidhi", "Jami at-Tirmidhi": "tirmidhi", "Sunan an-Nasa'i": "nasai", "Sunan Ibn Majah": "ibnmajah" };
+  // Link labels (e.g. a "## References" list) name sources; they are not citations.
+  const prose = bodies.replace(/\[[^\]]*\]\([^)]*\)/g, "");
+  const bodyHadith = [...prose.matchAll(/\*?(Sahih al-Bukhari|Sahih Muslim|Sunan Abi Dawud|Sunan Abu Dawud|Jami` at-Tirmidhi|Jami at-Tirmidhi|Sunan an-Nasa'i|Sunan Ibn Majah)\*?,\s*no\.\s*(\d{1,5})([a-z])?(?![\w])/g)].map((m) => ({ collection: HADITH[m[1]], number: Number(m[2]), id: `${m[2]}${m[3] ?? ""}` }));
+  const cites = (packet.ayah_refs?.length ?? 0) + (packet.hadith_refs?.length ?? 0) + bodyAyat.length + bodyHadith.length;
+  if (cites > 0 && packet.editorial_status === "clear" && !packet.review_reason) {
+    errors.push("editorial_status: clear is not allowed for a packet that cites the Qur'an or hadith without a review_reason naming the religious review");
+  }
+
+  // Every citation in the body must be in the structured references, so the
+  // reviewer checks the same list the reader sees.
+  for (const a of bodyAyat) {
+    if (a.range && a.to <= a.from) {
+      errors.push(`body: Qur'an ${a.surah}:${a.from}–${a.to} is a descending or empty range`);
+      continue;
+    }
+    for (let ayah = a.from; ayah <= a.to; ayah++) {
+      if (!(packet.ayah_refs ?? []).some((r) => r.surah === a.surah && r.ayah === ayah)) {
+        errors.push(`ayah_refs: body cites Qur'an ${a.surah}:${ayah} but ayah_refs does not list it`);
+      }
+    }
+  }
+  for (const h of bodyHadith) {
+    if (!(packet.hadith_refs ?? []).some((r) => r.collection === h.collection && String(r.number) === h.id)) {
+      errors.push(`hadith_refs: body cites ${h.collection} no. ${h.id} but hadith_refs does not list it`);
+    }
+  }
+
+  // Reviewer identity comes only from a signed publication record
+  // (lib/editorial/publication.ts), never from a packet an agent can write.
+  if (packet.reviewer != null) {
+    errors.push("reviewer: must be null in a packet; a reviewer is recorded by signing a publication record");
+  }
+
   const seenOrdinals = new Set();
   for (const entry of packet.entries ?? []) {
     if (seenOrdinals.has(entry.ordinal)) {

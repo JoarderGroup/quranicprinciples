@@ -29,6 +29,12 @@ Read first: `AGENTS.md`, `DESIGN-CONTRACT.md` (frozen; #8 amends it),
 - Biography content needs sources. Interpretive text needs the reviewer (F-09). Templates can ship with labelled sample content.
 - Log START and DONE in the vault `_BUILD-LOG.md`.
 
+## Status (6 Dec 2026)
+
+- M1 merged to `main` (PR #14) and live.
+- M2, M3 and the start of M5: draft PR from `feature/qp-0203-m2m3`; see `M2M3.md`.
+- Next: M3b (`/p/al-mizan` in the Hāshiya layout), M8 (ar/bn strings), qp-mail endpoint.
+
 ## Milestones, in order
 
 Each one ends with screenshots at 390 px and 1440 px, in light, dark, `/en`

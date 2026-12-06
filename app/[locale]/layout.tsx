@@ -33,9 +33,8 @@ export async function generateMetadata({
     metadataBase: new URL(
       process.env.NEXT_PUBLIC_SITE_URL ?? "https://quranicprinciples.com",
     ),
-    alternates: {
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
-    },
+    // Canonical and language alternates are set per page (lib/seo.ts), so a
+    // page that exists in one language never advertises the other two.
     openGraph: { locale },
   };
 }

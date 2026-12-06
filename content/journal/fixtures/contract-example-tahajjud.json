@@ -1,0 +1,110 @@
+{
+  "kind": "journal",
+  "publication_status": "draft",
+  "editorial_status": "human_review_pending",
+  "lifecycle_state": "editorial_review",
+  "content_id": "qp-journal-soul-004",
+  "category": "Soul",
+  "series": "soul",
+  "series_order": 4,
+  "slug": "the-hour-when-the-sky-descends",
+  "locale": "en",
+  "title": "The Hour When the Sky Descends",
+  "deck": "A Journal on Tahajjud: the prayer nobody sees, the time of the nightly invitation, and why the way back to Allah is never closed.",
+  "summary": "Tahajjud as private worship: why the night matters, the hadith of the last third of the night, and a sustainable way to begin.",
+  "reading_minutes": 9,
+  "author": "Shariar",
+  "reviewer": null,
+  "raw_source": "content/journal/published/the-hour-when-the-sky-descends.md",
+  "entries": [
+    {
+      "ordinal": 1,
+      "heading": "The Hour Nobody Is Watching",
+      "body_md": "Many acts of worship take place within the visible rhythm of communal life. The five daily prayers structure a Muslim's day. Ramadan is carried by families and communities together. Hajj gathers people in numbers too large to ignore.\n\nTahajjud is different."
+    },
+    {
+      "ordinal": 2,
+      "heading": "Why the Night Matters",
+      "body_md": "Why pray when energy is low and sleep is inviting? Why not simply add more worship during the day?"
+    },
+    {
+      "ordinal": 3,
+      "heading": "The Nightly Invitation",
+      "body_md": "For the person awake in the dark, the practical meaning is immediate: there is an invitation to ask, to call, and to seek forgiveness."
+    }
+  ],
+  "ayah_refs": [
+    {
+      "surah": 17,
+      "ayah": 79,
+      "translation_edition": "ara-quranuthmanihaf"
+    },
+    {
+      "surah": 73,
+      "ayah": 6,
+      "translation_edition": "ara-quranuthmanihaf"
+    },
+    {
+      "surah": 51,
+      "ayah": 18,
+      "translation_edition": "ara-quranuthmanihaf"
+    }
+  ],
+  "hadith_refs": [
+    {
+      "collection": "bukhari",
+      "number": 1145,
+      "source_url": "https://sunnah.com/bukhari:1145"
+    },
+    {
+      "collection": "muslim",
+      "number": 758
+    }
+  ],
+  "claims": [
+    {
+      "claim": "The hadith of the last third of the night is reported in Sahih al-Bukhari (no. 1145) and Sahih Muslim (no. 758).",
+      "tier": "cited",
+      "source_label": "Sahih al-Bukhari, no. 1145; Sahih Muslim, no. 758",
+      "source_url": "https://sunnah.com/bukhari:1145",
+      "entry_ordinal": 3
+    }
+  ],
+  "external_sources": [
+    {
+      "label": "Qur'an 17:79",
+      "url": "https://quran.com/17/79"
+    },
+    {
+      "label": "Sahih al-Bukhari, no. 1145; Sahih Muslim, no. 758",
+      "url": "https://sunnah.com/bukhari:1145"
+    }
+  ],
+  "related_entities": [
+    {
+      "kind": "ayah",
+      "id": "17:79"
+    },
+    {
+      "kind": "ayah",
+      "id": "73:6"
+    },
+    {
+      "kind": "hadith",
+      "id": "bukhari:1145+muslim:758"
+    }
+  ],
+  "featured_media": null,
+  "revision_history": [],
+  "seo": {
+    "title": "The Hour When the Sky Descends: a journal on Tahajjud",
+    "description": "Tahajjud, the prayer nobody sees: why the night matters, the hadith of the last third of the night, and a sustainable way to begin."
+  },
+  "minor_edit_log": [],
+  "citation_audit_log": [],
+  "review_reason": "Cites the Qur'an and hadith, so religious review is required before approval. No reviewer has been assigned. This is a contract example built from an excerpt of the published essay; the English āyah quotations are left out (F-03).",
+  "source_notes": [
+    "Contract example (QP-0203 M3). Excerpted from the published Journal file named in raw_source; it is not a new essay and is not queued for publication."
+  ],
+  "related_slugs": []
+}

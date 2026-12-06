@@ -79,7 +79,7 @@ export default function FeatureArticle({
       {/* Top bar: breadcrumb start, depth dial end — board 03. */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
         {breadcrumb}
-        <div role="group" aria-label={t("depthLabel")} className="flex items-center gap-2">
+        <div role="group" aria-label={t("depthLabel")} className="flex flex-wrap items-center gap-2">
           <MonoLabel className="me-1 text-muted">{t("depthLabel")}</MonoLabel>
           {DEPTHS.map((d) => (
             <button
@@ -166,7 +166,8 @@ export default function FeatureArticle({
           {depth !== "source" && (
             <div className="mt-12 grid border border-ink sm:grid-cols-[180px_1fr]">
               <Panel surface="ink" className="flex flex-col justify-between gap-6 p-6">
-                <MonoLabel as="p" className="text-gold">
+                {/* Gold is for rules, not text: 2.3:1 on the light ink panel in dark mode. */}
+                <MonoLabel as="p" className="text-paper">
                   Beat 05
                 </MonoLabel>
                 <p lang="ar" className="ar-block font-arabic-ui text-[40px] font-bold leading-none">

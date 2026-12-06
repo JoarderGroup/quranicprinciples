@@ -3,7 +3,7 @@ import Bidi from "@/components/arabic/Bidi";
 import MonoLabel from "@/components/primitives/MonoLabel";
 
 export async function generateMetadata() {
-  return { title: "The Knowledge Graph" };
+  return { title: "The Knowledge Graph", robots: { index: false, follow: true } };
 }
 
 const DIAGRAM = String.raw`

@@ -17,13 +17,26 @@ const test = process.env.QP_VISUAL_SINGLE_PROCESS === "1"
   })
   : base;
 
-const locales = ["en", "ar"] as const;
-// The journal is English-only. Once PR #8 lands, /ar/journal is a deliberate 404
-// (no Arabic entries, not linked from the Arabic site), so it is not a route to audit here.
+const locales = ["en", "ar", "bn"] as const;
+// The journal is published in English. /ar/journal and /bn/journal list the
+// English entries (marked lang="en") instead of a 404 behind the nav link.
 const routesFor = (locale: (typeof locales)[number]) =>
   locale === "en"
-    ? (["", "/journal", "/journal/soul/the-hour-when-the-sky-descends", "/lab/foundation", "/lab/directions"] as const)
-    : (["", "/lab/foundation", "/lab/directions"] as const);
+    ? ([
+      "",
+      "/journal",
+      "/journal/soul",
+      "/journal/soul/the-hour-when-the-sky-descends",
+      "/principles",
+      "/p/al-mizan",
+      "/words",
+      "/words/mizan",
+      "/lab/foundation",
+      "/lab/directions",
+    ] as const)
+    : locale === "ar"
+      ? (["", "/journal", "/principles", "/words/mizan", "/lab/foundation", "/lab/directions"] as const)
+      : (["", "/journal", "/words/mizan"] as const);
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 for (const locale of locales) {

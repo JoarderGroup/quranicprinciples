@@ -28,90 +28,166 @@
     "related_slugs"
   ],
   "properties": {
-    "kind": { "const": "journal" },
-
+    "kind": {
+      "const": "journal"
+    },
     "publication_status": {
       "description": "Deliberately a single-value enum. A packet can never assert 'published' — that is a human database transition (Prompt I §4), not a Hermes field. This is not the same axis as editorial_status.",
       "const": "draft"
     },
-
     "editorial_status": {
       "description": "'clear' = no outstanding concern. 'human_review_pending' = a substantive citation, concept, or scope problem exists and must not be silently repaired.",
-      "enum": ["clear", "human_review_pending"]
+      "enum": [
+        "clear",
+        "human_review_pending"
+      ]
     },
-
     "series": {
       "description": "27-Journal-Editorial-Map.md's five series. No department, no Depth Dial — a Journal is not an Issue.",
-      "enum": ["foundation", "soul", "philosophy", "convergence", "civilization"]
+      "enum": [
+        "foundation",
+        "soul",
+        "philosophy",
+        "convergence",
+        "civilization"
+      ]
     },
-    "series_order": { "type": "integer", "minimum": 1 },
-
+    "series_order": {
+      "type": "integer",
+      "minimum": 1
+    },
     "slug": {
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "description": "Reader-facing only. Never a raw essay filename or source number (27-Journal-Editorial-Map.md — source numbers are internal provenance only)."
     },
-    "locale": { "enum": ["en", "ar", "bn"] },
-
-    "title": { "type": "string", "minLength": 1 },
-    "deck": { "type": "string", "minLength": 1 },
-    "reading_minutes": { "type": "integer", "minimum": 0 },
-    "author": { "type": "string", "minLength": 1 },
-
+    "locale": {
+      "enum": [
+        "en",
+        "ar",
+        "bn"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deck": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reading_minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
     "raw_source": {
       "type": "string",
       "minLength": 1,
       "description": "A pointer to the immutable source under Assets QP/essays/. Never resolved into public output (README §Reader-facing exposure) — this field itself is stripped from the public read model at the database layer, not just convention."
     },
-
     "entries": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["ordinal", "heading", "body_md"],
+        "required": [
+          "ordinal",
+          "heading",
+          "body_md"
+        ],
         "properties": {
-          "ordinal": { "type": "integer", "minimum": 1 },
-          "heading": { "type": "string", "minLength": 1 },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "heading": {
+            "type": "string",
+            "minLength": 1
+          },
           "body_md": {
             "type": "string",
             "minLength": 1,
-            "not": { "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]" },
+            "not": {
+              "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]"
+            },
             "description": "Original editorial prose only. The 'not' pattern rejects any Arabic-script codepoint outright — a hard, mechanical guard against inline āyah text (protocol hard rule 1), not a style preference. A displayed verse is always rendered from lib/quran.ts by reference (ayah_refs below), never typed here."
           }
         }
       }
     },
-
     "ayah_refs": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["surah", "ayah", "translation_edition"],
+        "required": [
+          "surah",
+          "ayah",
+          "translation_edition"
+        ],
         "properties": {
-          "surah": { "type": "integer", "minimum": 1, "maximum": 114 },
-          "ayah": { "type": "integer", "minimum": 1 },
+          "surah": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 114
+          },
+          "ayah": {
+            "type": "integer",
+            "minimum": 1
+          },
           "translation_edition": {
             "description": "A named lib/quran.ts API edition, never a translation string. Constrained to editions the codebase actually fetches from (lib/quran.ts ARABIC_EDITION/ENGLISH_EDITION/BANGLA_EDITION) so a packet cannot invent an edition slug.",
-            "enum": ["ara-quranuthmanihaf", "eng-saheeh", "ben-muhiuddinkhan"]
+            "enum": [
+              "ara-quranuthmanihaf",
+              "eng-saheeh",
+              "ben-muhiuddinkhan"
+            ]
           }
         }
       }
     },
-
     "claims": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["claim", "tier", "source_label", "source_url", "entry_ordinal"],
+        "required": [
+          "claim",
+          "tier",
+          "source_label",
+          "source_url",
+          "entry_ordinal"
+        ],
         "properties": {
-          "claim": { "type": "string", "minLength": 1 },
-          "tier": { "enum": ["cited", "observed", "cut"] },
-          "source_label": { "type": ["string", "null"] },
-          "source_url": { "type": ["string", "null"], "format": "uri" },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tier": {
+            "enum": [
+              "cited",
+              "observed",
+              "cut"
+            ]
+          },
+          "source_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
           "entry_ordinal": {
             "type": "integer",
             "minimum": 1,
@@ -120,54 +196,102 @@
         },
         "allOf": [
           {
-            "if": { "properties": { "tier": { "const": "cited" } } },
-            "then": {
-              "required": ["source_label", "source_url"],
+            "if": {
               "properties": {
-                "source_label": { "type": "string", "minLength": 1 },
-                "source_url": { "type": "string", "minLength": 1, "format": "uri" }
+                "tier": {
+                  "const": "cited"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "source_label",
+                "source_url"
+              ],
+              "properties": {
+                "source_label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_url": {
+                  "type": "string",
+                  "minLength": 1,
+                  "format": "uri"
+                }
               }
             }
           },
           {
-            "if": { "properties": { "tier": { "const": "observed" } } },
+            "if": {
+              "properties": {
+                "tier": {
+                  "const": "observed"
+                }
+              }
+            },
             "then": {
               "description": "An observed claim carries no source URL — pairing one would misrepresent a personal observation as sourced fact.",
               "properties": {
-                "source_label": { "type": "null" },
-                "source_url": { "type": "null" }
+                "source_label": {
+                  "type": "null"
+                },
+                "source_url": {
+                  "type": "null"
+                }
               }
             }
           }
         ]
       }
     },
-
     "minor_edit_log": {
       "type": "array",
       "description": "Append-only. Every automated copy edit, exactly scoped (Prompt I §2.8 / Prompt K §2.4). A publishable body_md whose text differs from raw_source without a matching entry here is not a valid packet state — validate.mjs cross-checks this where practical.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["scope", "reason", "before", "after", "automated"],
+        "required": [
+          "scope",
+          "reason",
+          "before",
+          "after",
+          "automated"
+        ],
         "properties": {
           "scope": {
-            "enum": ["title", "deck", "heading", "spelling", "grammar", "punctuation", "formatting", "clarity"]
+            "enum": [
+              "title",
+              "deck",
+              "heading",
+              "spelling",
+              "grammar",
+              "punctuation",
+              "formatting",
+              "clarity"
+            ]
           },
-          "reason": { "type": "string", "minLength": 1 },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
           "before": {
             "type": "string",
-            "not": { "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]" }
+            "not": {
+              "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]"
+            }
           },
           "after": {
             "type": "string",
-            "not": { "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]" }
+            "not": {
+              "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]"
+            }
           },
-          "automated": { "type": "boolean" }
+          "automated": {
+            "type": "boolean"
+          }
         }
       }
     },
-
     "citation_audit_log": {
       "type": "array",
       "description": "Append-only. Every factual-claim verification and later source correction (Prompt I §2.9). A verified correction may amend the canonical entry through this trail; nothing here authorizes publication on its own.",
@@ -186,46 +310,312 @@
           "reason"
         ],
         "properties": {
-          "claim": { "type": "string", "minLength": 1 },
-          "prior_source_label": { "type": ["string", "null"] },
-          "prior_source_url": { "type": ["string", "null"] },
-          "new_source_label": { "type": ["string", "null"] },
-          "new_source_url": { "type": ["string", "null"] },
-          "verification_result": { "enum": ["verified", "unverifiable", "materially_changed"] },
-          "verifier": { "type": "string", "minLength": 1 },
+          "claim": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prior_source_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prior_source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "new_source_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "new_source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verification_result": {
+            "enum": [
+              "verified",
+              "unverifiable",
+              "materially_changed"
+            ]
+          },
+          "verifier": {
+            "type": "string",
+            "minLength": 1
+          },
           "approved": {
             "type": "boolean",
             "description": "Never true from Hermes output — approval is the human path. A packet is invalid if this is true (validate.mjs) unless it is literal historical audit provenance being carried forward, which draft packets never contain."
           },
-          "reason": { "type": "string", "minLength": 1 }
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
-
     "review_reason": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "minLength": 1
     },
-
     "source_notes": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
-
     "related_slugs": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      }
+    },
+    "lifecycle_state": {
+      "description": "Content contract §3. The only lifecycle states an agent may write. Everything after editorial_review (religious review, approval, scheduling, publication) is a human transition recorded in the database, never a packet field.",
+      "enum": [
+        "draft",
+        "research_complete",
+        "editorial_review"
+      ]
+    },
+    "content_id": {
+      "description": "Stable id, never reused: qp-<type>-<series>-<nnn>.",
+      "type": "string",
+      "pattern": "^qp-[a-z]+-[a-z0-9-]+-[0-9]{3}$"
+    },
+    "category": {
+      "description": "Editorial category shown above the title.",
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "description": "Plain-text summary for listings and SEO. Original prose, no Arabic script.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 320,
+      "not": {
+        "pattern": "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]"
+      }
+    },
+    "reviewer": {
+      "description": "Assigned editorial reviewer. Null until a human assigns one; an agent never names itself.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hadith_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collection",
+          "number"
+        ],
+        "properties": {
+          "collection": {
+            "enum": [
+              "bukhari",
+              "muslim",
+              "abudawud",
+              "tirmidhi",
+              "nasai",
+              "ibnmajah"
+            ]
+          },
+          "number": {
+            "description": "Hadith number in the collection. Integer, or a string with one letter suffix (\"758b\") where the collection numbers sub-reports.",
+            "oneOf": [
+              { "type": "integer", "minimum": 1 },
+              { "type": "string", "pattern": "^[1-9][0-9]*[a-z]$" }
+            ]
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The link the author listed. Omit rather than construct one."
+          }
+        }
+      }
+    },
+    "external_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "related_entities": {
+      "description": "Links to existing knowledge entities (lib/knowledge/types.ts). Proposals only: an editor confirms each before it is shown.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "principle",
+              "word",
+              "ayah",
+              "article",
+              "hadith",
+              "history",
+              "revelation",
+              "concept"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "featured_media": {
+      "description": "Null, or an image with its rights stated. No media without a licence.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "src",
+            "alt",
+            "credit",
+            "licence"
+          ],
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "credit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "licence": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "revision_history": {
+      "description": "Append-only. Publication dates are set by the database on the human publish step, not here.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "summary"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "description"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
     }
   },
-
   "allOf": [
     {
-      "if": { "properties": { "editorial_status": { "const": "human_review_pending" } } },
-      "then": { "properties": { "review_reason": { "type": "string", "minLength": 1 } }, "required": ["review_reason"] }
+      "if": {
+        "properties": {
+          "editorial_status": {
+            "const": "human_review_pending"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "review_reason"
+        ]
+      }
     },
     {
-      "if": { "properties": { "editorial_status": { "const": "clear" } } },
-      "then": { "properties": { "review_reason": { "type": "null" } } }
+      "if": {
+        "properties": {
+          "editorial_status": {
+            "const": "clear"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review_reason": {
+            "type": "null"
+          }
+        }
+      }
     }
   ]
 }
