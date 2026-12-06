@@ -74,7 +74,7 @@ of about 8 s to `getEditionRange` in a follow-up.
 
 ## 5. Merge order (each step only on the founder's word)
 
-0. **Fix the deploy path first (F-12)** or merges will not reach production.
+0. ~~Fix the deploy path (F-12).~~ **Resolved 20:46Z: the repo is public and preview builds succeed again.**
    The options are:
    - make the repo public;
    - upgrade Vercel to Pro (paid);
@@ -115,7 +115,7 @@ After each merge, check:
 
 | ID | Decision | Blocks |
 |---|---|---|
-| **F-12** (new) | How production deploys: public repo, Vercel Pro (paid), personal-account repo, or CLI | Every merge |
+| F-12 | Deploy route: **resolved** (repo made public, 20:46Z) | — |
 | F-03 | Translation route: non-commercial with credit / Quran Foundation / publisher permission / other. See `docs/quran/TRANSLATION_SOURCE.md` §5 | #11 |
 | F-04 | Accept #8's contract changes (Cinzel, EB Garamond, theme toggle) and deploy from Git only | #8 |
 | **F-11** (new) | Lab visible on production (`QP_LAB_PUBLIC=1`) or hidden | #9 |
