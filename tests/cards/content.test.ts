@@ -3,29 +3,40 @@ import test from "node:test";
 
 import { assertAyahContent, fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
 import type { AyahContent } from "@/lib/cards/types";
+import { withMockSources } from "./mock-sources";
 
 function withMockedQuranApi<T>(
   responses: Record<string, string>,
   run: () => Promise<T>,
 ): Promise<T> {
-  const original = globalThis.fetch;
-  globalThis.fetch = (async (input: string | URL | Request) => {
-    const url = String(input);
-    const match = url.match(/editions\/([^/]+)\/(\d+)\/(\d+)\.json$/);
-    const key = match ? `${match[1]}:${match[2]}:${match[3]}` : url;
-    const text = responses[key];
-    if (text === undefined) {
+  // Keys are "<edition>:<surah>:<ayah>"; English uses QP's key eng-saheeh,
+  // served by AlQuran Cloud's en.sahih range endpoint.
+  return withMockSources(
+    () => run(),
+    (url) => {
+      const qa = url.match(/editions\/([^/]+)\/(\d+)\/(\d+)\.json$/);
+      if (qa) {
+        const text = responses[`${qa[1]}:${qa[2]}:${qa[3]}`];
+        return text === undefined
+          ? new Response("not found", { status: 404 })
+          : new Response(JSON.stringify({ chapter: Number(qa[2]), verse: Number(qa[3]), text }), { status: 200 });
+      }
+      const ac = url.match(/surah\/(\d+)\/en\.sahih\?offset=(\d+)&limit=(\d+)$/);
+      if (ac) {
+        const [surah, offset, limit] = [Number(ac[1]), Number(ac[2]), Number(ac[3])];
+        const ayahs = Array.from({ length: limit }, (_, i) => ({
+          numberInSurah: offset + i + 1,
+          text: responses[`eng-saheeh:${surah}:${offset + i + 1}`],
+        }));
+        if (ayahs.some((a) => a.text === undefined)) return new Response("not found", { status: 404 });
+        return new Response(
+          JSON.stringify({ code: 200, data: { number: surah, edition: { identifier: "en.sahih" }, ayahs } }),
+          { status: 200 },
+        );
+      }
       return new Response("not found", { status: 404 });
-    }
-    return new Response(JSON.stringify({ chapter: Number(match![2]), verse: Number(match![3]), text }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
-  }) as typeof fetch;
-
-  return run().finally(() => {
-    globalThis.fetch = original;
-  });
+    },
+  );
 }
 
 test("fetchAyahContent resolves verse text and translation through lib/quran.ts, never a literal", async () => {

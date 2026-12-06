@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
-import { assertAyahRange, MAX_AYAH_RANGE } from "@/lib/quran";
+import { attributionFor, fetchAyahContent, sourceLineFor } from "@/lib/cards/content";
+import { assertAyahRange, MAX_AYAH_RANGE, QuranSourceError } from "@/lib/quran";
+
+const MAX_NAME_LENGTH = 80;
 
 /**
  * Read-only card *content* endpoint — not part of the export/capture path
@@ -23,8 +25,11 @@ export async function GET(request: Request) {
     ? Number(params.get("occurrences"))
     : undefined;
 
-  if (!surahName) {
-    return NextResponse.json({ error: "surahName is required" }, { status: 400 });
+  if (!surahName || surahName.length > MAX_NAME_LENGTH) {
+    return NextResponse.json(
+      { error: `surahName is required, at most ${MAX_NAME_LENGTH} characters` },
+      { status: 400 },
+    );
   }
   // Reject anything outside the sūrah or longer than MAX_AYAH_RANGE before
   // a single upstream request is made (S-09: unbounded fan-out).
@@ -49,11 +54,20 @@ export async function GET(request: Request) {
       translation: ayah.translation,
       translationEdition: ayah.translationEdition,
       sourceLine: sourceLineFor(ayah),
+      attribution: attributionFor(ayah.translationEdition),
     });
-  } catch {
-    return NextResponse.json(
-      { error: "could not resolve that verse from the Quran API" },
-      { status: 502 },
-    );
+  } catch (error) {
+    // Upstream failure: say which source failed and how. Never fill in text.
+    if (error instanceof QuranSourceError) {
+      return NextResponse.json(
+        {
+          error: "could not resolve that verse from its source; try again later",
+          source: error.edition,
+          reason: error.kind,
+        },
+        { status: error.kind === "timeout" ? 504 : 502, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    throw error;
   }
 }
