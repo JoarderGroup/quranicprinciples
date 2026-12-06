@@ -79,7 +79,7 @@ export default function VocabularyIndex({ items, roots, labels }: { items: Index
                 <span className="block text-[15px] text-muted">{w.meaning.en}</span>
               </Link>
               <dl className="qp-vocab-facts">
-                <div><dt>{labels.root}</dt><dd><bdi lang="ar" dir="rtl" className="font-arabic-ui">{w.root}</bdi></dd></div>
+                <div><dt>{labels.root}</dt><dd><bdi lang="ar" dir="rtl" className="font-arabic-ui text-[20px] leading-none">{w.root}</bdi></dd></div>
                 <div><dt>{labels.refs}</dt><dd>{w.refs.join(", ")}</dd></div>
                 {w.principles.length > 0 && (
                   <div>
