@@ -1,0 +1,27 @@
+# QP-0202 §2 (G4): the required status check. No secrets, read-only token,
+# no deploy step. Free for a public repository.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm run test:unit
+      - run: npm run test:cards
+      - run: npm run test:journal
+      - run: npm run test:ornament
+      - name: Publication gate withholds without a trust root
+        run: node scripts/editorial/publication.mjs status | tee /tmp/status.txt && ! grep -q '^PUBLIC' /tmp/status.txt

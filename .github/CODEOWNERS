@@ -1,20 +1,13 @@
-# Paths that decide what the public site shows, and how it is built.
-# CODEOWNERS takes effect only with branch protection on main requiring
-# code-owner review, and only if agents use a GitHub identity other than the
-# founder's (docs/qp-0203/EDITORIAL-ENFORCEMENT.md, F-EDIT-2). The signed
-# publication records and the root key in Vercel are the control that holds
-# without it.
-/content/editorial/                 @anshajid
-/content/journal/published/         @anshajid
-/lib/editorial/                     @anshajid
-/lib/journal/                       @anshajid
-/scripts/editorial/                 @anshajid
-/tests/fixtures/editorial/          @anshajid
-/app/sitemap.ts                     @anshajid
-/app/robots.ts                      @anshajid
-/app/[locale]/journal/              @anshajid
-/middleware.ts                      @anshajid
-/next.config.ts                     @anshajid
-/vercel.json                        @anshajid
-/package.json                       @anshajid
-/.github/                           @anshajid
+# QP-0202 §2: paths that decide what is published, who is trusted, and what
+# runs in CI. Changes here need the founder's review (ruleset G3).
+/lib/editorial/                    @anshajid
+/lib/journal/content.ts            @anshajid
+/scripts/editorial/                @anshajid
+/content/editorial/                @anshajid
+/content/journal/published/        @anshajid
+/supabase/migrations/              @anshajid
+/.github/                          @anshajid
+/vercel.json                       @anshajid
+/middleware.ts                     @anshajid
+/DESIGN-CONTRACT.md                @anshajid
+/NOTICE.md                         @anshajid
