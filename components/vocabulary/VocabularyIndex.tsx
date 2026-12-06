@@ -76,7 +76,7 @@ export default function VocabularyIndex({ items, roots, labels }: { items: Index
               <Link href={`/words/${w.slug}`} className="qp-vocab-card-link">
                 <span lang="ar" dir="rtl" className="qp-vocab-ar">{w.arabic}</span>
                 <span className="qp-title block text-[24px]">{w.transliteration}</span>
-                <span className="block text-[15px] text-muted">{w.meaning.en}</span>
+                <span lang="en" dir="ltr" className="block text-[15px] text-muted">{w.meaning.en}</span>
               </Link>
               <dl className="qp-vocab-facts">
                 <div><dt>{labels.root}</dt><dd><bdi lang="ar" dir="rtl" className="font-arabic-ui text-[20px] leading-none">{w.root}</bdi></dd></div>
