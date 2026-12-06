@@ -29,13 +29,16 @@ const routesFor = (locale: (typeof locales)[number]) =>
       "/journal/soul/the-hour-when-the-sky-descends",
       "/principles",
       "/p/al-mizan",
+      "/p/al-mizan/sample",
       "/words",
       "/words/mizan",
       "/lab/foundation",
       "/lab/directions",
+      "/lab/arabic",
+      "/lab/biography",
     ] as const)
     : locale === "ar"
-      ? (["", "/journal", "/principles", "/words/mizan", "/lab/foundation", "/lab/directions"] as const)
+      ? (["", "/journal", "/principles", "/p/al-mizan", "/words/mizan", "/lab/foundation", "/lab/directions"] as const)
       : (["", "/journal", "/words/mizan"] as const);
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 

@@ -130,3 +130,37 @@ export function rosette(R: number) {
     core: toPath(polygonPoints(0, 0, R * 0.3, 8, Math.PI / 8)),
   };
 }
+
+/**
+ * One tile of a restrained mashrabiya-inspired lattice: a turned octagonal
+ * bead at the centre of the tile, joined to its neighbours by four plain
+ * spindles, with a small square bead at each corner where the spindles meet.
+ * Read as a border band, it suggests the turned-wood screen without copying
+ * any particular screen. Returned as stroke paths in a size×size tile.
+ */
+export function mashrabiyaTile(size: number) {
+  assertFinite({ size });
+  if (!(size >= MIN_TILE)) throw new RangeError(`size must be ≥ ${MIN_TILE}`);
+  const c = size / 2;
+  const bead = size * 0.18;
+  const corner = size * 0.08;
+  const spindles = [
+    `M${c - bead} ${c}H0`,
+    `M${c + bead} ${c}H${size}`,
+    `M${c} ${c - bead}V0`,
+    `M${c} ${c + bead}V${size}`,
+  ];
+  const corners: Point[] = [
+    [0, 0],
+    [size, 0],
+    [0, size],
+    [size, size],
+  ];
+  return {
+    size,
+    bead: toPath(polygonPoints(c, c, bead, 8, Math.PI / 8)),
+    inner: toPath(polygonPoints(c, c, bead * 0.5, 4, Math.PI / 4)),
+    spindles,
+    corners: corners.map(([x, y]) => toPath(polygonPoints(x, y, corner, 4, Math.PI / 4))),
+  };
+}

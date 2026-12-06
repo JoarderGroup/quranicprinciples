@@ -1,3 +1,5 @@
+> **Superseded for current work** by `docs/qp-0203/HANDOFF.md` (6 Dec 2026). This file records QP-0201A. Its mentions of PR #8 are history: do not merge or rebase onto #8 or #11.
+
 # HANDOFF — QP-0201A
 
 Branch `design/qp-0201a-visual-foundation` from `origin/main@335fc24`.

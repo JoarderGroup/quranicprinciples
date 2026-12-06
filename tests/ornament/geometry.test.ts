@@ -138,3 +138,11 @@ test("Hijri date and its <time> value describe the same civil day in the chosen 
   assert.equal(denver.en, utc.en);
   assert.throws(() => toHijri(instant, "Not/AZone"), RangeError);
 });
+
+test("mashrabiya tile: spindles reach every edge midpoint, so tiles join", async () => {
+  const { mashrabiyaTile } = await import("../../lib/ornament/geometry.ts");
+  const t = mashrabiyaTile(40);
+  assert.deepEqual(t.spindles.map((s) => s.split(/[HV]/)[1]), ["0", "40", "0", "40"]);
+  assert.equal(t.corners.length, 4);
+  assert.throws(() => mashrabiyaTile(1), RangeError);
+});

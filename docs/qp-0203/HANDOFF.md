@@ -1,58 +1,71 @@
 # QP-0203 handoff: website implementation
 
-**Goal:** visible improvements to the live site, built on what already
-exists. Do not write another architecture document, do not rebuild the
-Next.js app, and do not add a chatbot, careers or commerce.
+Updated 6 Dec 2026 after M3b–M8. Supersedes the earlier version of this
+file, which told agents to start from `integration/qp-0201e` (main + #8 +
+#11). **That instruction is withdrawn:** do not merge, rebase onto or
+cherry-pick from PR #8 (`agent/journal-launch`) or PR #11 (English
+translation). Neither is in `main`, and neither is in this work.
 
 ## Start here
 
 ```bash
 cd ~/HQ/20_Businesses/QP/Quranic-Principles
 git fetch origin
-git worktree add ../worktrees/qp-0203 feature/qp-0203-website
-cd ../worktrees/qp-0203 && npm ci
+gh pr list --state open          # the founder merges PRs between sessions: re-check
+git log --oneline -1 origin/main # e9ffe37 at the time of writing
 ```
 
-Branch `feature/qp-0203-website` starts from `integration/qp-0201e`. That is
-`main` plus #8, #9, #11 (with #10) and #12, because #8 rewrites the Header
-and the home page, and those are the files this work changes. **Rebase onto
-`main` after those PRs merge.** Open the PR against `main` only after that.
+| Branch | PR | Base | Contents |
+|---|---|---|---|
+| `feature/qp-0203-m2m3` | #15 (draft) | `main` | M2 navigation, M3 reading, knowledge links, **editorial publication gate** |
+| `feature/qp-0203-m3b-m8` | stacked draft | `feature/qp-0203-m2m3` | M3b principle template, M4 headings and ornaments, M5 vocabulary search, M7 biography preview, M8 ar/bn strings |
 
-Read first: `AGENTS.md`, `DESIGN-CONTRACT.md` (frozen; #8 amends it),
-`DESIGN.md` and `docs/releases/QP-0201E-RELEASE.md` §8.
+Worktrees: `~/HQ/20_Businesses/QP/worktrees/qp-0203-m2` and `…/qp-0203-m3`.
+Start new work from the tip of the newest branch above, not from `main`,
+until #15 merges. Rebase the stack onto `main` after each merge.
+
+Read first: `AGENTS.md`, `DESIGN-CONTRACT.md` (frozen),
+`docs/qp-0203/EDITORIAL-ENFORCEMENT.md`, `docs/qp-0203/M3B-M8.md`.
+
+## Release state
+
+- Production: `main@e9ffe37` (Hāshiya M1). Rollback targets: production
+  deployments `eg07dvcub` and `gp5xnizp5`.
+- `main` has no branch protection. Agents run `gh` as the founder (F-EDIT-2).
+- **Merging #15 takes the Tahajjud essay off the site** until an editor and a
+  religious reviewer sign it (F-EDIT-1). A software release is not religious
+  approval of any content.
+- Supabase project `glxrdxvolumjfjrmldgm` is paused; no remote migration has
+  been applied. Proposal: `SUPABASE-HANDOFF.md`.
+- qp-mail repository is empty; the newsletter form says "not connected".
+  Needs: `QP-MAIL-NEEDS.md`.
+
+## Founder decisions open
+
+| Id | Decision |
+|---|---|
+| F-EDIT-1 | Tahajjud essay: sign before merging #15, or let it come down |
+| F-EDIT-2 | Branch protection on `main` + a separate agent GitHub identity |
+| F-EDIT-3 | Create the root key; set `QP_EDITORIAL_ROOT_KEYS` in Vercel **Production only** |
+| F-EDIT-4 | Key custody: keys off any machine where agents run |
+| F-03 | English Qur'an translation and its licence (none shown until then) |
+| B-05 | Signal red `#e0451f` on paper is 3.68:1 at small sizes (frozen token) |
+| Licence | **The website's MIT claim is unresolved.** `README.md` still says "code MIT"; `NOTICE.md` says it grants no licence and governs until the founder decides. Agents must not grant a licence or change ownership |
+| i18n | Native review of 258 ar and 258 bn interface strings (`messages/review-status.json`) |
 
 ## Rules that still apply
 
-- Āyah text only through `<Ayah>` or `fetchAyahContent` → `lib/quran.ts`. Never typed, generated or pasted.
-- Hex values only in `app/tokens.css`. Arabic inside Latin text goes through `<Bidi>`.
-- No depictions of prophets, angels or companions. No AI-drawn Arabic calligraphy: use real type (Amiri Quran, per the contract) and the original khatam geometry in `lib/ornament/`.
-- Biography content needs sources. Interpretive text needs the reviewer (F-09). Templates can ship with labelled sample content.
+- Āyah text only through `<Ayah>` / `lib/quran.ts`. Never typed, generated or pasted.
+- Hex only in `app/tokens.css`. Arabic inside Latin text through `<Bidi>`. Gold never for text in new code (legacy `issue`/`graph` pages still use `text-gold`: B-06).
+- No depictions of prophets, angels or companions. No generated Arabic calligraphy.
+- No agent publishes: only signed records count (see `EDITORIAL-ENFORCEMENT.md`).
+- No chatbot, careers or commerce. No new subscriber list. No paid services.
 - Log START and DONE in the vault `_BUILD-LOG.md`.
-
-## Status (6 Dec 2026)
-
-- M1 merged to `main` (PR #14) and live.
-- M2, M3 and the start of M5: draft PR from `feature/qp-0203-m2m3`; see `M2M3.md`.
-- Next: M3b (`/p/al-mizan` in the Hāshiya layout), M8 (ar/bn strings), qp-mail endpoint.
-
-## Milestones, in order
-
-Each one ends with screenshots at 390 px and 1440 px, in light, dark, `/en`
-and `/ar`, and with `npm run test:visual` green.
-
-| # | What the visitor sees | Reuse | Files | Blocked by |
-|---|---|---|---|---|
-| M1 | **Home as a magazine.** Lead story, āyah of the day framed in `IslamicFrame`, a strip of journal entries, a vocabulary card, `ManuscriptDivider` between sections | `IslamicFrame`, `KhatamField`, `ManuscriptDivider`, `QuranicWordCard`, `SectionLabel`, `Ayah` | `app/[locale]/page.tsx` | F-01 direction (default to A if not decided; record it) |
-| M2 | **Responsive navigation.** Menu drawer under 768 px, active section, skip link, focus ring; no overflow at 360 px | `Header`, `LocaleSwitcher`, `ThemeToggle` | `components/shell/Header.tsx` + new `MobileNav.tsx` | — |
-| M3 | **Article reading.** Drop cap, measure ≤ 70ch, `SourceNote` side notes, reading progress, related entries | `EditorialArticle`, `editorial.css`, `SourceNote`, `JournalMarkdown` | `app/[locale]/journal/[series]/[slug]/page.tsx` | — |
-| M4 | **Arabic calligraphy headings** for sūrah and section titles, in real type with a geometric frame | `CalligraphyHeading`, `Rosette` | home, `p/[slug]` | F-06 (Amiri body) for non-Quranic Arabic |
-| M5 | **Quranic vocabulary cards** on `/[locale]/p/[slug]`: word, root, occurrences (unverified until reviewed), āyah reference | `QuranicWordCard`, `RootChip`, `Ayah` | `app/[locale]/p/[slug]/page.tsx` | Counts stay labelled "unverified" until F-09 |
-| M6 | **Light/dark consistency.** Every ornament tone and card token checked in both themes | `components/ornament/tones.ts`, `tokens.css` | — | F-05 (contrast) |
-| M7 | **Historical biography template.** Name, dates, `HijriDateBadge`, timeline, sources block; sample content labelled | `HijriDateBadge`, `SourceNote`, `EditorialArticle` | new `components/biography/BiographyTemplate.tsx`, `app/[locale]/lab/biography` until approved | F-07 Hijri convention |
-| M8 | **Bangla ready.** `/bn` strings complete for shell and home; Bangla font in the contract | `messages/bn.json` | — | Bangla font is a contract change |
 
 ## Done means
 
-- Live-looking pages, not documents. Before and after screenshots go in `docs/qp-0203/screenshots/`.
-- `tsc`, `test:unit`, `test:cards`, `test:journal`, `test:ornament`, `build` and `test:visual` all pass. No new axe violations beyond B-05.
-- A draft PR to `main` with the screenshots. No merge or deploy without the founder.
+`tsc`, `test:unit`, `test:cards`, `test:journal`, `test:ornament`,
+`build:test` and `npx playwright test` pass; no new axe violation beyond
+B-05; screenshots at 320–1440 px in `docs/qp-0203/screenshots/` (selection)
+and the vault (`Assets QP/qp-0203-screens`, full matrix). Draft PRs only. No
+merge or deploy without the founder.

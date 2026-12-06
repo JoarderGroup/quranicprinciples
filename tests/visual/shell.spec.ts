@@ -21,6 +21,7 @@ const ROUTES = [
   "/en/principles",
   "/en/p/al-mizan",
   "/ar/p/al-mizan",
+  "/en/p/al-mizan/sample",
   "/en/words",
   "/en/words/mizan",
   "/ar/words/mizan",
@@ -175,7 +176,7 @@ test("SEO: canonical, alternates, robots and structured data", async ({ page, re
   expect(article.ogTitle).toBeTruthy();
   expect(article.ld.flat().some((d: { "@type"?: string }) => d?.["@type"] === "Article")).toBe(true);
 
-  for (const route of ["/en/p/al-mizan", "/en/words/mizan", "/en/principles", "/en/words", "/en/issue/1", "/en/graph", "/ar/journal"]) {
+  for (const route of ["/en/p/al-mizan", "/en/p/al-mizan/sample", "/en/words/mizan", "/en/principles", "/en/words", "/en/issue/1", "/en/graph", "/ar/journal"]) {
     const m = await meta(route);
     expect(m.robots, `${route} must not be indexed`).toContain("noindex");
   }
@@ -198,9 +199,20 @@ test("principle journey: home → principle → āyāt → word → further lear
   await page.goto("/en");
   await page.getByRole("link", { name: "Read the principle" }).click();
   await expect(page).toHaveURL(/\/en\/p\/al-mizan$/);
-  await expect(page.getByText("Sample principle.")).toBeVisible();
-  await expect(page.locator("#p-ayat ~ ul a")).toHaveCount(3);
-  await page.getByRole("link", { name: /^Continue: Al-Mīzān$/ }).click();
+  // The record is a draft: it says so, shows its āyāt by reference and
+  // leaves interpretation empty instead of filling it.
+  await expect(page.locator('[data-review="draft"]')).toBeVisible();
+  await expect(page.getByText("does not yet state an established principle", { exact: false })).toBeVisible();
+  await expect(page.getByText("No scholarly interpretation has been sourced and reviewed yet.", { exact: false })).toBeVisible();
+  await expect(page.locator("#p-quran ~ .qp-ayah-quote")).toHaveCount(2);
+  // The sample essay is behind its own, labelled, noindexed page.
+  await expect(page.getByText("The grocer who reset his scale")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open the sample preview" }).click();
+  await expect(page).toHaveURL(/\/en\/p\/al-mizan\/sample$/);
+  await expect(page.locator('[data-sample="true"]')).toContainText("Sample preview. Not a reviewed principle.");
+  expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
+  await page.getByRole("link", { name: "Back to the principle record" }).click();
+  await page.locator("aside a[href$='/words/mizan']").click();
   await expect(page).toHaveURL(/\/en\/words\/mizan$/);
   await expect(page.getByText(/Unverified:/)).toBeVisible();
   await expect(page.getByText("Awaiting a reviewed note.", { exact: false }).first()).toBeVisible();

@@ -76,7 +76,7 @@ export default async function WordPage({ params }: { params: Promise<{ locale: s
             <div><dt>{t("word")}</dt><dd><Bidi className="font-arabic-ui text-[26px]">{w.arabic}</Bidi></dd></div>
             <div><dt>{t("transliteration")}</dt><dd>{w.transliteration}</dd></div>
             <div><dt>{t("root")}</dt><dd><Bidi className="font-arabic-ui text-[22px]">{w.root}</Bidi></dd></div>
-            <div><dt>{t("meaningEn")}</dt><dd>{w.meaning.en}</dd></div>
+            <div><dt>{t("meaningEn")}</dt><dd lang="en" dir="ltr">{w.meaning.en}</dd></div>
             <div><dt>{t("meaningBn")}</dt><dd>{w.meaning.bn ? <Bidi lang="bn" dir="ltr" className="font-bangla-body">{w.meaning.bn}</Bidi> : t("awaitingNote")}</dd></div>
             <div>
               <dt>{t("occurrences")}</dt>
