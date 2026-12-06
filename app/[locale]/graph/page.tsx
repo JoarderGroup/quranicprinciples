@@ -34,7 +34,7 @@ export default async function GraphPage({
   return (
     <div className="bg-ink text-paper">
       <div className="wrap flex min-h-[calc(100vh-105px)] flex-col items-start justify-center py-20">
-        <MonoLabel as="p" className="text-gold">
+        <MonoLabel as="p" className="text-paper/75">
           {t("kicker")} &middot;{" "}
           <Bidi className="font-arabic-ui text-[12px] normal-case tracking-normal">
             الخريطة
@@ -45,7 +45,7 @@ export default async function GraphPage({
             (contract §Accessibility). */}
         <pre
           aria-hidden="true"
-          className="mt-10 overflow-x-auto font-mono text-[12px] leading-[1.5] text-muted"
+          className="mt-10 overflow-x-auto font-mono text-[12px] leading-[1.5] text-paper/75"
         >
           {DIAGRAM}
         </pre>
@@ -54,7 +54,7 @@ export default async function GraphPage({
         <h1 className="mt-10 font-display text-[clamp(40px,7vw,88px)] font-black leading-[0.95] tracking-[-0.035em]">
           {t("title")}
         </h1>
-        <MonoLabel as="p" className="mt-4 text-signal">
+        <MonoLabel as="p" className="mt-4 text-signal-inverse">
           {t("soon")}
         </MonoLabel>
         <p className="mt-6 max-w-[54ch] font-editorial text-[clamp(18px,2.2vw,23px)] italic leading-[1.5]">

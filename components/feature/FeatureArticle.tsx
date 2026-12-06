@@ -138,7 +138,7 @@ export default function FeatureArticle({
               <PanelGrid className="grid-cols-1 sm:grid-cols-2">
                 {paras.map((p, i) => (
                   <Panel key={i} className="p-6">
-                    <MonoLabel as="p" className="text-signal">
+                    <MonoLabel as="p" className="text-signal-text">
                       {String(i + 1).padStart(2, "0")}
                     </MonoLabel>
                     <p className="mt-3 font-editorial text-[19px] leading-[1.4]">{p}</p>

@@ -46,7 +46,7 @@ export default async function JournalSeriesPage({ params }: { params: Promise<{ 
         {entries.map((entry) => (
           <li key={entry.slug} className="border-b border-rule">
             <Link href={`/journal/${entry.series}/${entry.slug}`} className="grid gap-3 py-7 md:grid-cols-[80px_minmax(0,1fr)_minmax(220px,.7fr)] md:items-baseline">
-              <MonoLabel className="text-signal">Episode {String(entry.episode).padStart(2, "0")}</MonoLabel>
+              <MonoLabel className="text-signal-text">Episode {String(entry.episode).padStart(2, "0")}</MonoLabel>
               <span className="font-display text-[clamp(25px,3vw,38px)] leading-tight tracking-[-0.01em]">{entry.title}</span>
               <span className="text-[15px] leading-[1.6] text-muted">{entry.deck}</span>
             </Link>

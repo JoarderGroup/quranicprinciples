@@ -7,7 +7,7 @@ const BASE = process.env.BASE ?? "http://127.0.0.1:3202";
 const OUT = process.env.OUT;
 const widths = [320, 360, 390, 768, 1024, 1440];
 const locales = ["en", "ar", "bn"];
-const pages = ["/p/al-mizan", "/p/al-mizan/sample", "/words", "/words/mizan", "/lab/arabic", "/lab/biography", "/journal"];
+const pages = process.env.PAGES ? process.env.PAGES.split(",") : ["/p/al-mizan", "/p/al-mizan/sample", "/words", "/words/mizan", "/lab/arabic", "/lab/biography", "/journal"];
 const report = [];
 const browser = await chromium.launch();
 for (const scheme of ["light", "dark"]) {

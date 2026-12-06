@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { departments } from "@/lib/mock/departments";
-import { inThisIssue, issue, principle, rootOccurrences } from "@/lib/mock/principle";
+import { inThisIssue, issue, principle } from "@/lib/mock/principle";
 import Ayah from "@/components/arabic/Ayah";
 import RootChip from "@/components/arabic/RootChip";
 import Chip from "@/components/primitives/Chip";
@@ -39,7 +39,7 @@ export default async function IssueCover({
       <div className="wrap flex min-h-[calc(100vh-105px)] flex-col pt-14">
         <Reveal>
           <p className="flex flex-wrap items-center gap-4">
-            <MonoLabel className="text-gold">
+            <MonoLabel className="text-paper/75">
               {t("issueNo", { number: String(issue.number).padStart(2, "0") })}
             </MonoLabel>
             <span aria-hidden="true" className="inline-block h-px w-12 bg-gold" />
@@ -51,7 +51,7 @@ export default async function IssueCover({
             one line, board 02. */}
         <Reveal index={1}>
           <h1 className="pt-4 font-display text-[clamp(64px,12vw,176px)] font-black leading-[0.86] tracking-[-0.035em]">
-            AL-<span className="text-signal">MĪZĀN</span>
+            AL-<span className="text-signal-inverse">MĪZĀN</span>
           </h1>
         </Reveal>
 
@@ -60,7 +60,7 @@ export default async function IssueCover({
             <Reveal index={2}>
               <p
                 lang="ar"
-                className="ar-block font-arabic-ui text-[clamp(40px,6vw,88px)] font-bold leading-[1.2] text-gold"
+                className="ar-block font-arabic-ui text-[clamp(40px,6vw,88px)] font-bold leading-[1.2] text-paper"
               >
                 {principle.name_ar}
               </p>
@@ -73,12 +73,11 @@ export default async function IssueCover({
                 to={8}
                 size="lg"
                 sourceLine={
-                  <MonoLabel className="text-gold">
+                  <MonoLabel className="text-paper/75">
                     Sūrah ar-Raḥmān 55:7–8 &middot;{" "}
                     <RootChip
                       root={principle.root_letters}
-                      occurrences={rootOccurrences}
-                      className="text-gold"
+                      className="text-paper/75"
                     />
                   </MonoLabel>
                 }
@@ -89,7 +88,7 @@ export default async function IssueCover({
           {/* In this issue — contents right. */}
           <Reveal index={4}>
             <section aria-labelledby="toc-title" className="lg:pt-6">
-              <MonoLabel as="h2" id="toc-title" className="text-gold">
+              <MonoLabel as="h2" id="toc-title" className="text-paper/75">
                 {t("inThisIssue")}
               </MonoLabel>
               <ol className="mt-4 border-t border-rule/40">
@@ -102,7 +101,7 @@ export default async function IssueCover({
                       <span className="font-editorial text-[clamp(18px,2vw,23px)] italic leading-[1.3]">
                         {item.title}
                       </span>
-                      <MonoLabel className="shrink-0 text-muted">
+                      <MonoLabel className="shrink-0 text-paper/75">
                         {item.seed ? "Seed" : `${item.minutes} min`}
                       </MonoLabel>
                     </Link>
@@ -111,7 +110,7 @@ export default async function IssueCover({
               </ol>
 
               <div className="mt-8 flex flex-wrap items-center gap-2">
-                <MonoLabel className="me-2 text-muted">{t("depth")}</MonoLabel>
+                <MonoLabel className="me-2 text-paper/75">{t("depth")}</MonoLabel>
                 {(["seed", "spark", "story", "source"] as const).map((d) => (
                   <Chip
                     key={d}
@@ -136,7 +135,7 @@ export default async function IssueCover({
                   <span lang="ar" className="ar-block block font-arabic-ui text-[24px] font-bold">
                     {d.name_ar}
                   </span>
-                  <MonoLabel as="span" className="mt-3 block text-muted">
+                  <MonoLabel as="span" className="mt-3 block text-paper/75">
                     {d.name_en}
                   </MonoLabel>
                 </Link>
